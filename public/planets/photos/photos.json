@@ -678,5 +678,107 @@
    "by": "NASA, ESA, H. Weaver JHUAPL, A. Stern SwRI, and the HST Pluto Companion Search Team",
    "id": "PIA12453"
   }
+ ],
+ "Proxima Centauri": [
+  {
+   "f": "proxima-centauri-1.jpg",
+   "c": "Proxima Centauri seen by Hubble",
+   "by": "ESA/Hubble & NASA (CC BY 4.0)",
+   "id": "potw1343a",
+   "src": "https://esahubble.org/images/potw1343a/"
+  }
+ ],
+ "Alpha Centauri": [
+  {
+   "f": "alpha-centauri-1.jpg",
+   "c": "Alpha Centauri A and B, Hubble",
+   "by": "NASA",
+   "id": "GSFC_20171208_Archive_e000214"
+  }
+ ],
+ "Sirius": [
+  {
+   "f": "sirius-1.jpg",
+   "c": "Sirius A with its faint white-dwarf companion Sirius B (lower left), Hubble",
+   "by": "NASA, ESA, H. Bond (STScI) and M. Barstow (University of Leicester)",
+   "id": "heic0516a",
+   "src": "https://esahubble.org/images/heic0516a/"
+  }
+ ],
+ "Vega": [
+  {
+   "f": "vega-1.jpg",
+   "c": "Vega's dust disc in infrared, Spitzer",
+   "by": "NASA/JPL-Caltech/University of Arizona",
+   "id": "PIA07218"
+  }
+ ],
+ "Polaris": [
+  {
+   "f": "polaris-1.jpg",
+   "c": "Polaris and its close companion Polaris Ab, Hubble",
+   "by": "NASA, ESA, N. Evans (Harvard-Smithsonian CfA) and H. Bond (STScI)",
+   "id": "opo0602a",
+   "src": "https://esahubble.org/images/opo0602a/"
+  }
+ ],
+ "Betelgeuse": [
+  {
+   "f": "betelgeuse-1.jpg",
+   "c": "The surface of Betelgeuse, ALMA radio telescopes",
+   "by": "ALMA (ESO/NAOJ/NRAO)/E. O'Gorman/P. Kervella (CC BY 4.0)",
+   "id": "eso1726a",
+   "src": "https://www.eso.org/public/images/eso1726a/"
+  },
+  {
+   "f": "betelgeuse-2.jpg",
+   "c": "Betelgeuse during the Great Dimming, VLT",
+   "by": "ESO/M. Montargès et al. (CC BY 4.0)",
+   "id": "eso2003a",
+   "src": "https://www.eso.org/public/images/eso2003a/"
+  },
+  {
+   "f": "betelgeuse-3.jpg",
+   "c": "The shock wave around Betelgeuse, Herschel",
+   "by": "ESA/Herschel/PACS/L. Decin et al.",
+   "id": "PIA16680"
+  }
+ ],
+ "Sagittarius A*": [
+  {
+   "f": "sagittarius-a-1.jpg",
+   "c": "The first image of Sagittarius A*, Event Horizon Telescope, 2022",
+   "by": "EHT Collaboration (CC BY 4.0)",
+   "id": "eso2208-eht-mwa",
+   "src": "https://www.eso.org/public/images/eso2208-eht-mwa/"
+  },
+  {
+   "f": "sagittarius-a-2.jpg",
+   "c": "The centre of the Milky Way in infrared, visible light and X-rays",
+   "by": "NASA/JPL-Caltech/ESA/CXC/STScI",
+   "id": "PIA12348"
+  }
+ ],
+ "M87*": [
+  {
+   "f": "m87-1.jpg",
+   "c": "The first image of a black hole, Event Horizon Telescope, 2019",
+   "by": "EHT Collaboration (CC BY 4.0)",
+   "id": "eso1907a",
+   "src": "https://www.eso.org/public/images/eso1907a/"
+  },
+  {
+   "f": "m87-2.jpg",
+   "c": "M87* in polarised light, Event Horizon Telescope",
+   "by": "EHT Collaboration (CC BY 4.0)",
+   "id": "eso2105a",
+   "src": "https://www.eso.org/public/images/eso2105a/"
+  },
+  {
+   "f": "m87-3.jpg",
+   "c": "The galaxy Messier 87 and its jet, Spitzer",
+   "by": "NASA/JPL-Caltech/IPAC/Event Horizon Telescope Collaboration",
+   "id": "PIA23122"
+  }
  ]
 }

@@ -14,6 +14,10 @@ stehen in `photos/photos.json`; der Dialog zeigt den Nachweis in der Großansich
 Freiwilligen bearbeitet und stehen unter CC BY; deren Namen stehen im Nachweis.
 Für Haumea, Makemake, Eris und Dysnomia gibt es keine Nahaufnahmen.
 
+In der Deep-Space-Ansicht haben Sterne und die zwei abgebildeten Schwarzen Löcher Fotos, zusätzlich zu NASA auch
+von ESA/Hubble, ESO und dem Event Horizon Telescope (CC BY 4.0, Nachweis und Quelllink in `photos.json` unter `src`).
+Exoplaneten, die übrigen Schwarzen Löcher und punktförmige Sterne zeigen stattdessen einen erklärenden Hinweis.
+
 ## Lokal starten
 
 ```powershell
