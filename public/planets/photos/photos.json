@@ -142,21 +142,21 @@
  "Saturn": [
   {
    "f": "saturn-1.jpg",
-   "c": "Saturn and its rings, Cassini",
-   "by": "NASA/JPL-Caltech/Space Science Institute",
-   "id": "PIA21345"
+   "c": "Saturn from Voyager 2, 1981",
+   "by": "NASA/JPL",
+   "id": "PIA01364"
   },
   {
    "f": "saturn-2.jpg",
-   "c": "Natural-colour portrait, Cassini, 2004",
-   "by": "NASA/JPL/Space Science Institute",
-   "id": "PIA06193"
+   "c": "The great northern storm of 2011, Cassini",
+   "by": "NASA/JPL-Caltech/Space Science Institute",
+   "id": "PIA12824"
   },
   {
    "f": "saturn-3.jpg",
-   "c": "\"The Day the Earth Smiled\": backlit by the Sun, Cassini, 2013",
+   "c": "The hexagon-shaped jet stream at Saturn's north pole, Cassini",
    "by": "NASA/JPL-Caltech/Space Science Institute",
-   "id": "PIA17172"
+   "id": "PIA14646"
   }
  ],
  "Uranus": [
@@ -779,6 +779,150 @@
    "c": "The galaxy Messier 87 and its jet, Spitzer",
    "by": "NASA/JPL-Caltech/IPAC/Event Horizon Telescope Collaboration",
    "id": "PIA23122"
+  }
+ ],
+ "Proxima b": [
+  {
+   "f": "proxima-b-1.jpg",
+   "c": "Artist's impression: the surface of Proxima b, with Proxima Centauri low in the sky",
+   "by": "ESO/M. Kornmesser (CC BY 4.0)",
+   "id": "eso1629a",
+   "art": 1,
+   "src": "https://www.eso.org/public/images/eso1629a/"
+  }
+ ],
+ "TRAPPIST-1": [
+  {
+   "f": "trappist-1-1.jpg",
+   "c": "Artist's impression: the TRAPPIST-1 system seen from near one of its planets",
+   "by": "NASA/JPL-Caltech",
+   "id": "PIA21751",
+   "art": 1
+  },
+  {
+   "f": "trappist-1-2.jpg",
+   "c": "Artist's impression: the seven TRAPPIST-1 planets side by side",
+   "by": "NASA/JPL-Caltech",
+   "id": "PIA21422",
+   "art": 1
+  },
+  {
+   "f": "trappist-1-3.jpg",
+   "c": "Artist's impression: the view from the surface of a TRAPPIST-1 planet",
+   "by": "ESO/M. Kornmesser (CC BY 4.0)",
+   "id": "eso1615a",
+   "art": 1,
+   "src": "https://www.eso.org/public/images/eso1615a/"
+  }
+ ],
+ "51 Pegasi b": [
+  {
+   "f": "51-pegasi-b-1.jpg",
+   "c": "Artist's impression: 51 Pegasi b, a hot Jupiter close to its star",
+   "by": "ESO/M. Kornmesser/Nick Risinger (skysurvey.org) (CC BY 4.0)",
+   "id": "eso1517a",
+   "art": 1,
+   "src": "https://www.eso.org/public/images/eso1517a/"
+  }
+ ],
+ "Kepler-186f": [
+  {
+   "f": "kepler-186f-1.jpg",
+   "c": "Artist's impression: Kepler-186f",
+   "by": "NASA/Ames/SETI Institute/JPL-Caltech",
+   "id": "PIA17999",
+   "art": 1
+  }
+ ],
+ "Kepler-452b": [
+  {
+   "f": "kepler-452b-1.jpg",
+   "c": "Artist's impression: Earth (left) and Kepler-452b",
+   "by": "NASA/Ames/JPL-Caltech",
+   "id": "PIA19825",
+   "art": 1
+  },
+  {
+   "f": "kepler-452b-2.jpg",
+   "c": "Artist's impression: Kepler-452b and its Sun-like star",
+   "by": "NASA/Ames/JPL-Caltech",
+   "id": "PIA19824",
+   "art": 1
+  },
+  {
+   "f": "kepler-452b-3.jpg",
+   "c": "Artist's impression: Earth-like planets in a row: Kepler-22b, 69c, 452b, 62f, 186f and Earth",
+   "by": "NASA/Ames/JPL-Caltech",
+   "id": "PIA19830",
+   "art": 1
+  }
+ ],
+ "Kepler-62f": [
+  {
+   "f": "kepler-62f-1.jpg",
+   "c": "Artist's impression: Kepler-62f",
+   "by": "NASA/Ames/JPL-Caltech",
+   "id": "PIA17001",
+   "art": 1
+  },
+  {
+   "f": "kepler-62f-2.jpg",
+   "c": "Artist's impression: Kepler-62f with its star rising behind it",
+   "by": "NASA/Ames/JPL-Caltech",
+   "id": "PIA17002",
+   "art": 1
+  }
+ ],
+ "Kepler-1649c": [
+  {
+   "f": "kepler-1649c-1.jpg",
+   "c": "Artist's impression: a possible view from the surface of Kepler-1649c",
+   "by": "NASA/Ames Research Center/Daniel Rutter",
+   "id": "PIA23689",
+   "art": 1
+  },
+  {
+   "f": "kepler-1649c-2.jpg",
+   "c": "Artist's impression: Kepler-1649c and its red dwarf star",
+   "by": "NASA/Ames Research Center/Daniel Rutter",
+   "id": "PIA23690",
+   "art": 1
+  },
+  {
+   "f": "kepler-1649c-3.jpg",
+   "c": "Artist's impression: Earth and Kepler-1649c compared",
+   "by": "NASA/Ames Research Center/Daniel Rutter",
+   "id": "PIA23774",
+   "art": 1
+  }
+ ],
+ "TOI-700 d": [
+  {
+   "f": "toi-700-d-1.jpg",
+   "c": "Artist's impression: TOI-700 d",
+   "by": "NASA's Goddard Space Flight Center",
+   "id": "PIA23408",
+   "art": 1
+  }
+ ],
+ "LHS 1140 b": [
+  {
+   "f": "lhs-1140-b-1.jpg",
+   "c": "Artist's impression: LHS 1140 b passing in front of its red dwarf star",
+   "by": "ESO/spaceengine.org (CC BY 4.0)",
+   "id": "eso1712a",
+   "art": 1,
+   "src": "https://www.eso.org/public/images/eso1712a/"
+  }
+ ],
+ "K2-18 b": [
+  {
+   "f": "k2-18-b-1.jpg",
+   "c": "Artist's impression: K2-18 b with its red dwarf star and a third planet",
+   "by": "ESA/Hubble, M. Kornmesser (CC BY 4.0)",
+   "id": "heic1916a",
+   "art": 1,
+   "src": "https://esahubble.org/images/heic1916a/"
   }
  ]
 }

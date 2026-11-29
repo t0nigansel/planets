@@ -16,7 +16,11 @@ Für Haumea, Makemake, Eris und Dysnomia gibt es keine Nahaufnahmen.
 
 In der Deep-Space-Ansicht haben Sterne und die zwei abgebildeten Schwarzen Löcher Fotos, zusätzlich zu NASA auch
 von ESA/Hubble, ESO und dem Event Horizon Telescope (CC BY 4.0, Nachweis und Quelllink in `photos.json` unter `src`).
-Exoplaneten, die übrigen Schwarzen Löcher und punktförmige Sterne zeigen stattdessen einen erklärenden Hinweis.
+Die übrigen Schwarzen Löcher und punktförmige Sterne zeigen stattdessen einen erklärenden Hinweis.
+
+Exoplaneten zeigen künstlerische Darstellungen von NASA, ESO und ESA/Hubble (in `photos.json` mit `"art": 1`
+markiert). Der Dialog weist darauf hin, dass es keine Fotos sind. Für Kepler-442b und Teegarden's Star b gibt es
+keine frei nutzbare Darstellung; dort steht nur der Hinweis.
 
 ## Lokal starten
 

@@ -604,9 +604,11 @@ $('zin').onclick=()=>zoom(.75); $('zout').onclick=()=>zoom(1.33);
 let PHOTOS=null; const NOPHOTO=['Haumea','Makemake','Eris','Dysnomia'];
 fetch('photos/photos.json').then(r=>r.json()).then(d=>{ PHOTOS=d; if(focus>=0) showPhotos(B[focus]); }).catch(()=>{});
 const NOTE_NONE={pl:"No telescope can photograph this planet yet: it is far too small, faint and close to its star. Pictures of it are artist's impressions.",sys:"No telescope can photograph these planets yet: they are far too small, faint and close to their star. Pictures of them are artist's impressions.",bh:"A black hole itself gives off no light. So far only two have been imaged, M87* and Sagittarius A*, by the Event Horizon Telescope.",star:"Seen through a telescope, this star is only a point of light; no detailed photo exists.",bin:"Seen through a telescope, these stars are only points of light; no detailed photo exists."};
+const NOTE_ART={pl:"These are artist's impressions, not photos: no telescope can photograph this planet yet. It is known only from its effect on its star's light.",sys:"These are artist's impressions, not photos: no telescope can photograph these planets yet. They are known only from the dips they cause in their star's light."};
 function showPhotos(p){
   const name=p&&p.kind!=='cat'?p.n:null, list=name&&PHOTOS&&PHOTOS[name];
-  const none=!list&&name?(mode==='deep'?NOTE_NONE[p.kind]:NOPHOTO.includes(name)?$('pNoPhoto').dataset.solar:null):null;
+  const art=list&&list.every(f=>f.art);
+  const none=art?NOTE_ART[p.kind]||NOTE_ART.pl:!list&&name?(mode==='deep'?NOTE_NONE[p.kind]:NOPHOTO.includes(name)?$('pNoPhoto').dataset.solar:null):null;
   $('pPhotos').hidden=!list; $('pNoPhoto').hidden=!none; if(none) $('pNoPhoto').textContent=none;
   $('pPhotos').innerHTML=list?list.map((f,k)=>`<button type="button" data-k="${k}" aria-label="${esc(f.c)}"><img src="photos/${esc(f.f)}" alt="${esc(f.c)}" loading="lazy"></button>`).join(''):'';
   $('pPhotos').onclick=e=>{ const b=e.target.closest('button'); if(b) openPhoto(list[+b.dataset.k]); };
