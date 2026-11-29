@@ -5,6 +5,13 @@
 - App: `public/planets/index.html`, Daten: `public/planets/exoplanets.json`
 - Live: https://www.tgansel.com/planets/
 
+## Fotos
+
+`public/planets/photos/` enthält je drei echte Aufnahmen für Sonne, Planeten, Ceres und Pluto aus der
+[NASA Image and Video Library](https://images.nasa.gov) (auf 1000 px verkleinert). Titel, Bildnachweis und
+NASA-ID stehen in `photos/photos.json`; der Dialog zeigt den Nachweis in der Großansicht an.
+Für Haumea, Makemake und Eris gibt es keine Nahaufnahmen.
+
 ## Lokal starten
 
 ```powershell

@@ -49,6 +49,17 @@ button[aria-pressed=true]{background:var(--gold);color:#1a1206;border-color:var(
 .panel{position:fixed;top:72px;right:max(3vw,14px);bottom:84px;width:min(380px,92vw);background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:22px;overflow-y:auto;backdrop-filter:blur(12px);transform:translateX(calc(100% + 40px));transition:transform .35s ease}
 .panel.on{transform:none}
 .panel h2{font-size:44px}
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px}
+.photos button{padding:0;min-height:0;min-width:0;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#000;backdrop-filter:none}
+.photos img{width:100%;height:100%;object-fit:cover;display:block}
+.nophoto{font-size:13px;color:var(--mute);margin:-6px 0 16px}
+.lb{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.97);display:grid;place-items:center;padding:24px}
+.lb[hidden]{display:none}
+.lb figure{margin:0;max-width:min(1000px,94vw);text-align:center}
+.lb img{max-width:100%;max-height:78vh;display:block;margin:0 auto;border-radius:8px}
+.lb figcaption{margin-top:12px;font-size:15px}
+.lb small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.lb a{color:var(--gold)}
 .life{background:rgba(95,211,196,.08);border:1px solid rgba(95,211,196,.3);border-radius:12px;padding:4px 14px 12px;margin:0 0 6px}
 .life h3 span{font-weight:400}
 .life b{font-family:"Saira Condensed",Saira,sans-serif;font-size:26px;color:#5fd3c4;margin-right:6px}
@@ -94,6 +105,8 @@ ul{margin:0;padding-left:18px}li{margin-bottom:6px}
   <button class="close" id="close" type="button" aria-label="Close">✕</button>
   <h2 id="pName"></h2>
   <p class="tag" id="pTag"></p>
+  <div class="photos" id="pPhotos" hidden></div>
+  <p class="nophoto" id="pNoPhoto" hidden>No close-up photo exists yet: it is too small and too far away for any camera so far.</p>
   <dl id="pStats"></dl>
   <div class="life"><h3>Chance of mouse-level life <span>· Claude's estimate</span></h3><p><b id="pLifeV"></b> <span id="pLifeT"></span></p></div>
   <h3 id="pMatH">Made of</h3><p id="pMat"></p>
@@ -101,6 +114,10 @@ ul{margin:0;padding-left:18px}li{margin-bottom:6px}
   <h3 id="pTrivH">Trivia</h3><ul id="pTriv"></ul>
   <p class="note" id="pNote"></p>
 </aside>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo" hidden>
+  <figure><img id="lbImg" alt=""><figcaption><span id="lbCap"></span> <small>Image: <span id="lbBy"></span> · <a id="lbSrc" target="_blank" rel="noopener">NASA Image Library</a></small></figcaption></figure>
+  <button class="close" id="lbClose" type="button" aria-label="Close photo">✕</button>
+</div>
 <div id="labels" style="display:none"></div>
 <div id="load">Building the universe…</div>
 <div id="err"><p>3D needs WebGL, which this browser has turned off.</p></div>
@@ -565,6 +582,7 @@ function select(i){
   $('pStats').innerHTML=p.s.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   if(p.html) $('pMat').innerHTML=p.html; else $('pMat').textContent=p.m; $('pTrivH').hidden=!p.t.length; $('pAtm').textContent=p.a||''; $('pMatH').textContent=p.mh||'Made of'; $('pAtmH').textContent=p.ah||'Atmosphere'; $('pAtmH').hidden=$('pAtm').hidden=!p.a; $('pNote').textContent=NOTE[mode]; const lf=lifeOf(p); $('pLifeV').textContent=lf[0]; $('pLifeT').textContent=lf[1]; $('pTag').textContent=p.tag+(p.parent?' · moon of '+p.parent.n:'');
   $('pTriv').innerHTML=p.t.map(t=>`<li>${esc(t)}</li>`).join('');
+  showPhotos(mode==='solar'&&!p.parent?p.n:null);
   showPanel(true);
   const to=wp(i); let dist=p.r*(i===0?3.2:p.parent?6:4.2);
   let off; if(mode==='deep'){ off=cam.position.clone().sub(to); if(off.length()<.01) off.set(0,0,1); off.normalize().add(new THREE.Vector3(0,.3,0)); dist=p.view||p.r*(p.kind==='bh'?7:p.kind==='pl'?6:5); }
@@ -582,6 +600,21 @@ $('play').onclick=()=>{ playing=!playing; $('play').setAttribute('aria-pressed',
 const zoom=f=>{ const v=cam.position.clone().sub(ctl.target).multiplyScalar(f), l=v.length(); if(l<ctl.minDistance||l>ctl.maxDistance) return; cam.position.copy(ctl.target).add(v); };
 $('spd').onclick=()=>{ speed=speed===1?5:speed===5?20:1; $('spd').textContent=speed+'×'; };
 $('zin').onclick=()=>zoom(.75); $('zout').onclick=()=>zoom(1.33);
+// ---- real photos (NASA Image Library, stored in photos/)
+let PHOTOS=null; const NOPHOTO=['Haumea','Makemake','Eris'];
+fetch('photos/photos.json').then(r=>r.json()).then(d=>{ PHOTOS=d; if(focus>=0&&mode==='solar'&&!B[focus].parent) showPhotos(B[focus].n); }).catch(()=>{});
+function showPhotos(name){
+  const list=name&&PHOTOS&&PHOTOS[name]; $('pPhotos').hidden=!list; $('pNoPhoto').hidden=!NOPHOTO.includes(name);
+  $('pPhotos').innerHTML=list?list.map((f,k)=>`<button type="button" data-k="${k}" aria-label="${esc(f.c)}"><img src="photos/${esc(f.f)}" alt="${esc(f.c)}" loading="lazy"></button>`).join(''):'';
+  $('pPhotos').onclick=e=>{ const b=e.target.closest('button'); if(b) openPhoto(list[+b.dataset.k]); };
+}
+let lbBack=null;
+function openPhoto(f){ lbBack=document.activeElement; $('lbImg').src='photos/'+f.f; $('lbImg').alt=f.c; $('lbCap').textContent=f.c; $('lbBy').textContent=f.by;
+  $('lbSrc').href='https://images.nasa.gov/details/'+encodeURIComponent(f.id); $('lb').hidden=false; $('lbClose').focus(); }
+function closePhoto(){ $('lb').hidden=true; lbBack?.focus?.(); }
+$('lbClose').onclick=closePhoto; $('lb').onclick=e=>{ if(e.target===$('lb')||e.target===$('lbImg')) closePhoto(); };
+addEventListener('keydown',e=>{ if(!$('lb').hidden){ if(e.key==='Escape') closePhoto(); e.stopImmediatePropagation(); } },true);
+
 addEventListener('keydown',e=>{ const h=focus<0?-1:TOP.indexOf(B[focus].parent||B[focus]); if(e.key==='ArrowRight') select((h+1)%TOP.length); else if(e.key==='ArrowLeft') select((h-1+TOP.length)%TOP.length); else if(e.key==='Escape') overview(); else if(e.key==='+'||e.key==='=') zoom(.75); else if(e.key==='-') zoom(1.33); });
 
 const ray=new THREE.Raycaster(), m=new THREE.Vector2(); let down=null;
