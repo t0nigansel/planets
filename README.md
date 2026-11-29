@@ -13,6 +13,8 @@ Planeten, Ceres und Pluto, für die Monde ein bis drei, je nachdem, was es gibt.
 stehen in `photos/photos.json`; der Dialog zeigt den Nachweis in der Großansicht an. Einige Juno-Bilder sind von
 Freiwilligen bearbeitet und stehen unter CC BY; deren Namen stehen im Nachweis.
 Für Haumea, Makemake, Eris und Dysnomia gibt es keine Nahaufnahmen.
+`photos/t/` enthält kleine Vorschaubilder (kürzere Seite 240 px) für den Dialog; bei neuen Fotos mit
+erzeugen.
 
 In der Deep-Space-Ansicht haben Sterne und die zwei abgebildeten Schwarzen Löcher Fotos, zusätzlich zu NASA auch
 von ESA/Hubble, ESO und dem Event Horizon Telescope (CC BY 4.0, Nachweis und Quelllink in `photos.json` unter `src`).
