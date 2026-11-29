@@ -582,7 +582,7 @@ function select(i){
   $('pStats').innerHTML=p.s.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   if(p.html) $('pMat').innerHTML=p.html; else $('pMat').textContent=p.m; $('pTrivH').hidden=!p.t.length; $('pAtm').textContent=p.a||''; $('pMatH').textContent=p.mh||'Made of'; $('pAtmH').textContent=p.ah||'Atmosphere'; $('pAtmH').hidden=$('pAtm').hidden=!p.a; $('pNote').textContent=NOTE[mode]; const lf=lifeOf(p); $('pLifeV').textContent=lf[0]; $('pLifeT').textContent=lf[1]; $('pTag').textContent=p.tag+(p.parent?' · moon of '+p.parent.n:'');
   $('pTriv').innerHTML=p.t.map(t=>`<li>${esc(t)}</li>`).join('');
-  showPhotos(mode==='solar'&&!p.parent?p.n:null);
+  showPhotos(mode==='solar'?p.n:null);
   showPanel(true);
   const to=wp(i); let dist=p.r*(i===0?3.2:p.parent?6:4.2);
   let off; if(mode==='deep'){ off=cam.position.clone().sub(to); if(off.length()<.01) off.set(0,0,1); off.normalize().add(new THREE.Vector3(0,.3,0)); dist=p.view||p.r*(p.kind==='bh'?7:p.kind==='pl'?6:5); }
@@ -601,8 +601,8 @@ const zoom=f=>{ const v=cam.position.clone().sub(ctl.target).multiplyScalar(f), 
 $('spd').onclick=()=>{ speed=speed===1?5:speed===5?20:1; $('spd').textContent=speed+'×'; };
 $('zin').onclick=()=>zoom(.75); $('zout').onclick=()=>zoom(1.33);
 // ---- real photos (NASA Image Library, stored in photos/)
-let PHOTOS=null; const NOPHOTO=['Haumea','Makemake','Eris'];
-fetch('photos/photos.json').then(r=>r.json()).then(d=>{ PHOTOS=d; if(focus>=0&&mode==='solar'&&!B[focus].parent) showPhotos(B[focus].n); }).catch(()=>{});
+let PHOTOS=null; const NOPHOTO=['Haumea','Makemake','Eris','Dysnomia'];
+fetch('photos/photos.json').then(r=>r.json()).then(d=>{ PHOTOS=d; if(focus>=0&&mode==='solar') showPhotos(B[focus].n); }).catch(()=>{});
 function showPhotos(name){
   const list=name&&PHOTOS&&PHOTOS[name]; $('pPhotos').hidden=!list; $('pNoPhoto').hidden=!NOPHOTO.includes(name);
   $('pPhotos').innerHTML=list?list.map((f,k)=>`<button type="button" data-k="${k}" aria-label="${esc(f.c)}"><img src="photos/${esc(f.f)}" alt="${esc(f.c)}" loading="lazy"></button>`).join(''):'';

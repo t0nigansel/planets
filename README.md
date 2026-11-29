@@ -7,10 +7,12 @@
 
 ## Fotos
 
-`public/planets/photos/` enthält je drei echte Aufnahmen für Sonne, Planeten, Ceres und Pluto aus der
-[NASA Image and Video Library](https://images.nasa.gov) (auf 1000 px verkleinert). Titel, Bildnachweis und
-NASA-ID stehen in `photos/photos.json`; der Dialog zeigt den Nachweis in der Großansicht an.
-Für Haumea, Makemake und Eris gibt es keine Nahaufnahmen.
+`public/planets/photos/` enthält echte Aufnahmen aus der
+[NASA Image and Video Library](https://images.nasa.gov) (auf höchstens 1000 px verkleinert): je drei für Sonne,
+Planeten, Ceres und Pluto, für die Monde ein bis drei, je nachdem, was es gibt. Titel, Bildnachweis und NASA-ID
+stehen in `photos/photos.json`; der Dialog zeigt den Nachweis in der Großansicht an. Einige Juno-Bilder sind von
+Freiwilligen bearbeitet und stehen unter CC BY; deren Namen stehen im Nachweis.
+Für Haumea, Makemake, Eris und Dysnomia gibt es keine Nahaufnahmen.
 
 ## Lokal starten
 
