@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "planets",
+  "compatibility_date": "2026-11-01",
+  // Reine statische Seite: public/planets/* wird unter /planets/* ausgeliefert
+  "assets": {
+    "directory": "./public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "workers_dev": true,
+  // Nur dieser Pfad geht an den Worker; der Rest von www.tgansel.com bleibt wie er ist
+  "routes": [
+    { "pattern": "www.tgansel.com/planets", "zone_name": "tgansel.com" },
+    { "pattern": "www.tgansel.com/planets/*", "zone_name": "tgansel.com" }
+  ]
+}

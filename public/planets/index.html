@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planets 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=Saira:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: planetarium guide, calm, factual, a little wonder
+   IDEA: an orrery under a dome — real 3D bodies you fly between
+   PICTURE: the full-screen WebGL solar system itself
+   COLOUR and TYPE: black space, starlight white, one warm sun-gold accent; Saira Condensed + Saira
+   LAYOUT: canvas fills the screen, planet bar along the bottom, fact sheet slides in on the right (bottom sheet on phones) */
+:root{color-scheme:dark;--ink:#f1eee8;--mute:#a49e94;--gold:#ffbf4d;--glass:rgba(12,12,16,.78);--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2{font-family:"Saira Condensed",Saira,sans-serif;line-height:1.05;margin:0}
+.top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px max(3vw,14px);pointer-events:none}
+.top>*{pointer-events:auto}
+h1{font-size:22px;letter-spacing:.02em}
+h1 span{color:var(--mute);font-weight:600}
+button{font:inherit;font-weight:600;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--ink);cursor:pointer;backdrop-filter:blur(8px)}
+button:hover{border-color:rgba(255,255,255,.35)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button[aria-pressed=true]{background:var(--gold);color:#1a1206;border-color:var(--gold)}
+.left{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.seg{display:flex;gap:4px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;min-height:38px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--gold);color:#1a1206}
+#labels .lbl{position:fixed;left:0;top:0;min-height:0;min-width:0;padding:2px 9px 2px 7px;font-size:13px;font-weight:500;border-radius:999px;background:rgba(0,0,0,.55);border:1px solid var(--line);display:flex;align-items:center;gap:6px;white-space:nowrap;backdrop-filter:none}
+#labels .lbl i{width:8px;height:8px;border-radius:50%}
+.glab{flex:none;align-self:center;font-size:12px;color:var(--mute);padding:0 2px 0 8px}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none;transition:opacity .5s}
+#q{font:inherit;font-size:16px;min-height:44px;width:min(240px,60vw);padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--ink)}
+#q:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#pMat ul{padding-left:18px}#pMat li{margin-bottom:8px}#pMat li small{color:var(--mute)}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px max(3vw,14px) max(14px,env(safe-area-inset-bottom));display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.bar button{flex:none;scroll-snap-align:start;display:flex;align-items:center;gap:8px}
+.mbar{bottom:62px;background:none;padding-top:0;padding-bottom:4px}.mbar button{min-height:36px;font-size:14px;font-weight:500}.mbar:empty{display:none}
+.bar i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.panel{position:fixed;top:72px;right:max(3vw,14px);bottom:84px;width:min(380px,92vw);background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:22px;overflow-y:auto;backdrop-filter:blur(12px);transform:translateX(calc(100% + 40px));transition:transform .35s ease}
+.panel.on{transform:none}
+.panel h2{font-size:44px}
+.life{background:rgba(95,211,196,.08);border:1px solid rgba(95,211,196,.3);border-radius:12px;padding:4px 14px 12px;margin:0 0 6px}
+.life h3 span{font-weight:400}
+.life b{font-family:"Saira Condensed",Saira,sans-serif;font-size:26px;color:#5fd3c4;margin-right:6px}
+.tag{color:var(--gold);margin:4px 0 14px;font-weight:500}
+.close{position:absolute;top:14px;right:14px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 18px;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;text-align:right}
+h3{font-size:13px;color:var(--mute);font-weight:600;margin:16px 0 6px}
+p{margin:0}
+ul{margin:0;padding-left:18px}li{margin-bottom:6px}
+.hint{position:fixed;left:50%;top:64px;transform:translateX(-50%);font-size:14px;color:var(--mute);background:var(--glass);padding:6px 14px;border-radius:999px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin-top:16px}
+#err{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center}
+@media(max-width:700px){
+  .panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:52vh;border-radius:18px 18px 0 0;transform:translateY(105%);padding-bottom:90px}
+  .panel.on{transform:none}
+  .panel h2{font-size:34px}
+  h1 span{display:none}
+  .hint{display:none}
+}
+@media(prefers-reduced-motion:reduce){.panel{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <div class="left"><h1>Planets <span id="sub">· our solar system in 3D</span></h1><div class="seg"><button id="mSol" type="button" aria-pressed="true">Solar system</button><button id="mDeep" type="button" aria-pressed="false">Deep space</button></div></div>
+  <div class="tools">
+    <button id="install" type="button" hidden>Install as app</button>
+    <input id="q" list="ql" type="search" placeholder="Find a planet or star…" aria-label="Find a planet or star" hidden><datalist id="ql"></datalist>
+    <button id="cat" type="button" aria-pressed="true" hidden>All exoplanets</button>
+    <button id="zin" type="button" aria-label="Zoom in">+</button>
+    <button id="zout" type="button" aria-label="Zoom out">−</button>
+    <button id="play" type="button" aria-pressed="true">Orbits</button>
+    <button id="spd" type="button" aria-label="Orbit speed">1×</button>
+    <button id="ov" type="button">Overview</button>
+  </div>
+</div>
+<div class="hint" id="hint">Drag to rotate · scroll or pinch to zoom · click anything</div>
+<nav class="bar mbar" id="mbar" aria-label="Moons"></nav>
+<nav class="bar" id="bar" aria-label="Planets"></nav>
+<aside class="panel" id="panel" aria-live="polite">
+  <button class="close" id="close" type="button" aria-label="Close">✕</button>
+  <h2 id="pName"></h2>
+  <p class="tag" id="pTag"></p>
+  <dl id="pStats"></dl>
+  <div class="life"><h3>Chance of mouse-level life <span>· Claude's estimate</span></h3><p><b id="pLifeV"></b> <span id="pLifeT"></span></p></div>
+  <h3 id="pMatH">Made of</h3><p id="pMat"></p>
+  <h3 id="pAtmH">Atmosphere</h3><p id="pAtm"></p>
+  <h3 id="pTrivH">Trivia</h3><ul id="pTriv"></ul>
+  <p class="note" id="pNote"></p>
+</aside>
+<div id="labels" style="display:none"></div>
+<div id="load">Building the universe…</div>
+<div id="err"><p>3D needs WebGL, which this browser has turned off.</p></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const P = [
+ {n:'Sun',c:'#ffb63b',r:9,d:0,tag:'Our star — 99.86% of the solar system\'s mass',
+  s:[['Diameter','1,392,700 km'],['Surface temp','≈ 5,500 °C'],['Core temp','≈ 15 million °C'],['Age','≈ 4.6 billion years'],['Light to Earth','8 min 20 s']],
+  m:'About 73% hydrogen and 25% helium by mass, as hot plasma. Hydrogen fuses into helium in the core.',
+  a:'The corona, its outer atmosphere, reaches over a million °C — far hotter than the surface.',
+  t:['About 1.3 million Earths would fit inside it.','It converts roughly 4 million tonnes of mass into energy every second.']},
+ {n:'Mercury',c:'#9a948c',r:.8,d:20,sp:4.15,rot:.02,tag:'Smallest planet, closest to the Sun',
+  s:[['Diameter','4,879 km'],['From Sun','57.9 million km (0.39 AU)'],['Day (rotation)','58.6 Earth days'],['Year','88 Earth days'],['Temperature','−173 to 427 °C'],['Moons','0']],
+  m:'Rocky. A huge iron core makes up about 85% of its radius, under a thin silicate mantle and crust.',
+  a:'Almost none — a thin exosphere of oxygen, sodium, hydrogen, helium and potassium.',
+  t:['From one sunrise to the next takes 176 Earth days — two Mercury years.','Without air to hold heat, it has the biggest temperature swing of any planet.','Ice exists in permanently shadowed craters at its poles.']},
+ {n:'Venus',c:'#e3c58c',r:1.5,d:28,sp:1.62,rot:-.005,tag:'The hottest planet, wrapped in acid clouds',
+  s:[['Diameter','12,104 km'],['From Sun','108.2 million km (0.72 AU)'],['Day (rotation)','243 Earth days, backwards'],['Year','225 Earth days'],['Temperature','≈ 464 °C'],['Moons','0']],
+  m:'Rocky, similar in size and build to Earth: iron core, rocky mantle, volcanic basalt surface.',
+  a:'96.5% carbon dioxide, with clouds of sulfuric acid. Surface pressure is about 92 times Earth\'s.',
+  t:['Hotter than Mercury, though twice as far from the Sun — a runaway greenhouse effect.','It spins backwards: the Sun rises in the west.','Its day is longer than its year.']},
+ {n:'Earth',c:'#3d7bd9',r:1.6,d:37,sp:1,rot:.5,tag:'The only world known to host life',
+  s:[['Diameter','12,756 km'],['From Sun','149.6 million km (1 AU)'],['Day (rotation)','23 h 56 min'],['Year','365.25 days'],['Temperature','−89 to 57 °C, avg ≈ 15 °C'],['Moons','1']],
+  m:'Rocky. Iron-nickel core, silicate mantle and crust; about 71% of the surface is liquid water.',
+  a:'78% nitrogen, 21% oxygen, about 1% argon, plus water vapour and carbon dioxide.',
+  t:['Densest planet in the solar system, at 5.51 g/cm³.','Its magnetic field shields the surface from the solar wind.','The Moon is slowly drifting away, about 3.8 cm a year.']},
+ {n:'Mars',c:'#c8542a',r:1.1,d:46,sp:.53,rot:.48,tag:'The red, dusty desert world',
+  s:[['Diameter','6,792 km'],['From Sun','228 million km (1.52 AU)'],['Day (rotation)','24 h 37 min'],['Year','687 Earth days'],['Temperature','−140 to 20 °C, avg ≈ −65 °C'],['Moons','2 (Phobos, Deimos)']],
+  m:'Rocky. Basalt crust covered in iron-oxide (rust) dust, over a mantle and an iron-rich core.',
+  a:'95% carbon dioxide, very thin — under 1% of Earth\'s surface pressure.',
+  t:['Olympus Mons, about 22 km high, is the tallest volcano known in the solar system.','Valles Marineris canyon would stretch across the United States.','Dust storms can cover the whole planet for weeks.']},
+ {n:"Ceres",c:"#8d8a86",r:.35,d:54.5,sp:.217,rot:1,inc:.18,tag:"Dwarf planet and largest object in the asteroid belt",
+  s:[["Type","Dwarf planet"],["Diameter","939 km"],["From Sun","415 million km (2.77 AU)"],["Day (rotation)","9 h 4 min"],["Year","4.6 Earth years"],["Temperature","≈ −105 °C"],["Moons","0"]],
+  m:"Rock mixed with water ice and salts; it may hide pockets of salty brine.",
+  a:"Essentially none; faint traces of water vapour have been detected.",
+  t:["It holds about a quarter of the asteroid belt's total mass.","The bright spots in Occator crater are salt left behind by briny water.","Found in 1801, it was the first asteroid ever discovered. NASA's Dawn orbited it from 2015 to 2018."]},
+ {n:'Jupiter',c:'#d3a676',r:5,d:70,sp:.084,rot:1.2,tag:'The giant — more than twice all other planets combined',
+  s:[['Diameter','142,984 km'],['From Sun','778.5 million km (5.2 AU)'],['Day (rotation)','9 h 56 min'],['Year','11.9 Earth years'],['Temperature','≈ −110 °C at cloud tops'],['Moons','97']],
+  m:'Gas giant: about 90% hydrogen and 10% helium. Deep inside, pressure turns hydrogen into a liquid metal.',
+  a:'Hydrogen and helium with clouds of ammonia, ammonium hydrosulfide and water.',
+  t:['The Great Red Spot is a storm wider than Earth that has raged for centuries.','Shortest day of any planet — under 10 hours.','Its moon Ganymede is larger than Mercury.']},
+ {n:'Saturn',c:'#e3cf98',r:4.2,d:102,sp:.034,rot:1.1,tag:'The ringed jewel, lighter than water',
+  s:[['Diameter','120,536 km'],['From Sun','1.43 billion km (9.5 AU)'],['Day (rotation)','≈ 10.7 hours'],['Year','29.4 Earth years'],['Temperature','≈ −140 °C at cloud tops'],['Moons','274']],
+  m:'Gas giant of hydrogen and helium. Its rings are mostly chunks of water ice, from dust grains to house-sized.',
+  a:'Mostly hydrogen and helium, with ammonia ice clouds.',
+  t:['Average density 0.69 g/cm³ — it would float in a big enough bathtub.','A six-sided storm, the hexagon, sits over its north pole.','The rings span hundreds of thousands of km but are often only about 10 m thick.']},
+ {n:'Uranus',c:'#9fd8df',r:2.6,d:124,sp:.012,rot:-.7,tag:'The sideways ice giant',
+  s:[['Diameter','51,118 km'],['From Sun','2.87 billion km (19.2 AU)'],['Day (rotation)','17 h 14 min, backwards'],['Year','84 Earth years'],['Temperature','avg ≈ −195 °C, down to −224 °C'],['Moons','29']],
+  m:'Ice giant: a slushy mantle of water, ammonia and methane ices around a small rocky core.',
+  a:'Hydrogen and helium; methane absorbs red light, giving the blue-green colour.',
+  t:['Tilted about 98°, it rolls around the Sun on its side.','Each pole gets about 42 years of sunlight, then 42 years of darkness.','Coldest planetary atmosphere measured in the solar system.']},
+ {n:'Neptune',c:'#3f63d8',r:2.5,d:144,sp:.006,rot:.75,tag:'The windiest, most distant planet',
+  s:[['Diameter','49,528 km'],['From Sun','4.5 billion km (30.1 AU)'],['Day (rotation)','16 h 6 min'],['Year','≈ 164 Earth years'],['Temperature','≈ −200 °C'],['Moons','16']],
+  m:'Ice giant: water, ammonia and methane ices over a rocky core.',
+  a:'Hydrogen, helium and methane — the methane gives its deep blue.',
+  t:['Winds reach about 2,100 km/h, the fastest in the solar system.','Found in 1846 by mathematics before anyone saw it.','It completed its first orbit since discovery only in 2011.']},
+ {n:'Pluto',c:'#d6b48f',r:.6,d:162,sp:.004,rot:-.15,inc:.3,tag:'Dwarf planet with a giant heart',
+  s:[['Type','Dwarf planet (since 2006)'],['Diameter','2,376 km'],['From Sun','avg 5.9 billion km (39.5 AU)'],['Day (rotation)','6.4 Earth days, backwards'],['Year','248 Earth years'],['Temperature','≈ −225 °C'],['Moons','5']],
+  m:'Rock and ice. A surface of frozen nitrogen, methane and carbon monoxide, with mountains of water ice.',
+  a:'Thin nitrogen atmosphere with methane and carbon monoxide; it freezes onto the ground as Pluto moves away from the Sun.',
+  t:['The bright heart, Tombaugh Regio, is a plain of nitrogen ice — seen up close by New Horizons in 2015.','Its tilted, stretched orbit brings it closer to the Sun than Neptune for about 20 of every 248 years.','Discovered in 1930 by Clyde Tombaugh; reclassified as a dwarf planet in 2006.']},
+ {n:"Haumea",c:"#e8e6e2",r:.5,d:174,sp:.0035,rot:3,inc:.49,tag:"The egg-shaped, fast-spinning dwarf planet",
+  s:[["Type","Dwarf planet"],["Size","≈ 2,100 × 1,680 × 1,070 km"],["From Sun","avg 6.5 billion km (43 AU)"],["Day (rotation)","3.9 hours"],["Year","285 Earth years"],["Temperature","≈ −241 °C"],["Moons","2 (Hiʻiaka, Namaka)"]],
+  m:"Rock under a coat of crystalline water ice.",a:"None detected.",
+  t:["It spins so fast that it has stretched into an egg shape.","It has a ring, discovered in 2017.","Named after the Hawaiian goddess of childbirth."]},
+ {n:"Makemake",c:"#b9795a",r:.5,d:184,sp:.0033,rot:.4,inc:.5,tag:"A reddish dwarf planet in the Kuiper belt",
+  s:[["Type","Dwarf planet"],["Diameter","≈ 1,430 km"],["From Sun","avg 6.8 billion km (45.8 AU)"],["Day (rotation)","22.5 hours"],["Year","305 Earth years"],["Temperature","≈ −239 °C"],["Moons","1"]],
+  m:"Rock and ice, with frozen methane and ethane on a reddish-brown surface.",a:"None detected.",
+  t:["Named after the creator god of the Rapa Nui people of Easter Island.","Found just after Easter 2005, its discovery team nicknamed it \"Easterbunny\"."]},
+ {n:"Eris",c:"#efeeea",r:.58,d:198,sp:.0018,rot:.06,inc:.77,tag:"The dwarf planet that led to Pluto's demotion",
+  s:[["Type","Dwarf planet"],["Diameter","2,326 km"],["From Sun","avg 10.2 billion km (68 AU)"],["Day (rotation)","≈ 15.8 Earth days"],["Year","557 Earth years"],["Temperature","−243 to −217 °C"],["Moons","1 (Dysnomia)"]],
+  m:"Rock and ice, coated in bright methane frost.",a:"Thought to lie frozen on the surface while Eris is far from the Sun.",
+  t:["Slightly smaller than Pluto but about 27% more massive.","Its discovery in 2005 pushed astronomers to define \"planet\" — and reclassify Pluto in 2006.","One of the most reflective objects in the solar system."]}
+];
+const MOONS = [
+ {n:'Moon',p:'Earth',r:.45,d:3.4,per:27.3,k:'moon',tag:'Earth\'s only natural satellite',s:[['Diameter','3,475 km'],['From Earth','384,400 km'],['Orbit','27.3 days'],['Temperature','−173 to 127 °C']],m:'Rock: a silicate crust and mantle over a small iron core; dark plains are old lava flows.',a:'Almost none.',t:['It always shows Earth the same face.','Twelve people walked on it between 1969 and 1972.']},
+ {n:'Phobos',p:'Mars',r:.13,d:1.75,per:.32,k:'rock',lumpy:1,tag:'Mars\' larger, doomed moon',s:[['Size','27 × 22 × 18 km'],['From Mars','9,375 km'],['Orbit','7 h 39 min']],m:'Dark, carbon-rich rock, possibly a loose rubble pile.',a:'None.',t:['It orbits faster than Mars spins, so it rises in the west.','It is spiralling inward and should break apart in roughly 50 million years.']},
+ {n:'Deimos',p:'Mars',r:.09,d:2.5,per:1.26,k:'rock',lumpy:1,tag:'Mars\' tiny outer moon',s:[['Size','15 × 12 × 11 km'],['From Mars','23,460 km'],['Orbit','30.3 hours']],m:'Dark, carbon-rich rock covered in fine dust.',a:'None.',t:['From Mars it looks like a bright star.','Its surface is smoothed by a thick layer of dust.']},
+ {n:'Io',p:'Jupiter',r:.42,d:7,per:1.77,k:'io',tag:'The most volcanic world known',s:[['Diameter','3,643 km'],['From Jupiter','421,800 km'],['Orbit','1.8 days'],['Temperature','≈ −130 °C (lava over 1,000 °C)']],m:'Silicate rock around an iron core, coated in sulfur and sulfur dioxide frost.',a:'Very thin sulfur dioxide.',t:['Over 400 active volcanoes, heated by Jupiter\'s tides.','Its plumes can shoot hundreds of km high.']},
+ {n:'Europa',p:'Jupiter',r:.36,d:8.6,per:3.55,k:'europa',tag:'An ice shell over a hidden ocean',s:[['Diameter','3,122 km'],['From Jupiter','671,000 km'],['Orbit','3.5 days'],['Temperature','≈ −160 °C']],m:'An ice shell over a salty liquid-water ocean, around a rocky interior.',a:'Very thin oxygen.',t:['Its ocean may hold about twice the water of all Earth\'s oceans.','A top candidate in the search for life beyond Earth.']},
+ {n:'Ganymede',p:'Jupiter',r:.6,d:10.6,per:7.15,k:'gany',tag:'The largest moon in the solar system',s:[['Diameter','5,262 km'],['From Jupiter','1.07 million km'],['Orbit','7.2 days'],['Temperature','≈ −160 °C']],m:'Rock and water ice in layers, with an iron core and a buried ocean.',a:'Very thin oxygen.',t:['Bigger than the planet Mercury.','The only moon with its own magnetic field.']},
+ {n:'Callisto',p:'Jupiter',r:.55,d:13,per:16.7,k:'call',tag:'The most cratered surface known',s:[['Diameter','4,821 km'],['From Jupiter','1.88 million km'],['Orbit','16.7 days'],['Temperature','≈ −140 °C']],m:'A mix of rock and ice, barely separated into layers.',a:'Very thin carbon dioxide.',t:['Its surface is about 4 billion years old.','Far enough from Jupiter to have low radiation.']},
+ {n:'Enceladus',p:'Saturn',r:.18,d:10.6,per:1.37,k:'ice',tag:'A small moon with geysers',s:[['Diameter','504 km'],['From Saturn','238,000 km'],['Orbit','1.4 days'],['Temperature','≈ −200 °C']],m:'Ice over a global salty ocean and a rocky core.',a:'Water vapour from its geysers.',t:['Geysers at its south pole feed Saturn\'s E ring.','One of the most reflective bodies in the solar system.']},
+ {n:'Rhea',p:'Saturn',r:.3,d:12.8,per:4.52,k:'ice',tag:'Saturn\'s second-largest moon',s:[['Diameter','1,527 km'],['From Saturn','527,000 km'],['Orbit','4.5 days'],['Temperature','≈ −200 °C']],m:'Mostly water ice with some rock.',a:'Extremely thin oxygen and carbon dioxide.',t:['Its heavily cratered surface is bright with ice.']},
+ {n:'Titan',p:'Saturn',r:.62,d:14.6,per:15.9,k:'titan',tag:'A moon with a thick atmosphere and lakes',s:[['Diameter','5,150 km'],['From Saturn','1.22 million km'],['Orbit','15.9 days'],['Temperature','≈ −179 °C']],m:'Water ice and rock, with a buried ocean; lakes of liquid methane and ethane on top.',a:'Thick, mostly nitrogen — surface pressure about 1.5 times Earth\'s.',t:['Besides Earth, the only world with stable liquid lakes on its surface.','The Huygens probe landed there in 2005.']},
+ {n:'Iapetus',p:'Saturn',r:.3,d:17.8,per:79.3,k:'iap',tag:'The two-toned moon',s:[['Diameter','1,469 km'],['From Saturn','3.56 million km'],['Orbit','79 days']],m:'Mostly ice; one hemisphere coated in dark material.',a:'None.',t:['One side is as dark as coal, the other bright as snow.','A ridge up to 20 km high runs along its equator.']},
+ {n:'Miranda',p:'Uranus',r:.14,d:5.4,per:1.41,k:'ice',tag:'The patchwork moon',s:[['Diameter','472 km'],['From Uranus','129,900 km'],['Orbit','1.4 days']],m:'Water ice and rock.',a:'None.',t:['Verona Rupes, a cliff about 20 km tall, is the tallest known in the solar system.','Its surface looks stitched together from different terrains.']},
+ {n:'Titania',p:'Uranus',r:.3,d:7.4,per:8.71,k:'rock',tag:'Uranus\' largest moon',s:[['Diameter','1,578 km'],['From Uranus','436,000 km'],['Orbit','8.7 days']],m:'Roughly half ice, half rock.',a:'None detected.',t:['Uranus\' moons are named after characters from Shakespeare and Alexander Pope.']},
+ {n:'Oberon',p:'Uranus',r:.29,d:8.4,per:13.5,k:'rock',tag:'The outermost large moon of Uranus',s:[['Diameter','1,523 km'],['From Uranus','584,000 km'],['Orbit','13.5 days']],m:'Ice and rock, with dark material in crater floors.',a:'None detected.',t:['Named after the fairy king in A Midsummer Night\'s Dream.']},
+ {n:'Triton',p:'Neptune',r:.42,d:5,per:-5.88,k:'triton',inc:.4,tag:'The backwards-orbiting captured moon',s:[['Diameter','2,705 km'],['From Neptune','354,800 km'],['Orbit','5.9 days, backwards'],['Temperature','≈ −235 °C']],m:'Rock and ice under a crust of frozen nitrogen.',a:'Very thin nitrogen.',t:['It orbits against Neptune\'s spin — likely a captured Kuiper belt object.','Nitrogen geysers erupt from its surface.']},
+ {n:'Charon',p:'Pluto',r:.3,d:1.7,per:6.39,k:'charon',tag:'Pluto\'s giant partner',s:[['Diameter','1,212 km'],['From Pluto','19,600 km'],['Orbit','6.4 days']],m:'Water ice and rock.',a:'None.',t:['Half Pluto\'s size: the two orbit a point in the space between them.','Pluto and Charon always show each other the same face.']},
+ {n:"Amalthea",p:"Jupiter",r:.14,d:6,per:.5,k:"amal",lumpy:1,tag:"A small, red, potato-shaped moon",s:[["Size","250 × 146 × 128 km"],["From Jupiter","181,400 km"],["Orbit","12 hours"]],m:"Porous rock and ice, possibly a loose rubble pile.",a:"None.",t:["One of the reddest objects in the solar system.","Found in 1892 — the last moon discovered by eye at a telescope."]},
+ {n:"Mimas",p:"Saturn",r:.16,d:9.9,per:.94,k:"ice",tag:"The moon with one giant crater",s:[["Diameter","396 km"],["From Saturn","186,000 km"],["Orbit","22.6 hours"],["Temperature","≈ −200 °C"]],m:"Mostly water ice.",a:"None.",t:["Herschel crater is about 130 km wide — a third of Mimas' own diameter.","Despite its frozen look, it may hide a young ocean under the ice."]},
+ {n:"Tethys",p:"Saturn",r:.24,d:11.3,per:1.89,k:"ice",tag:"A moon of almost pure ice",s:[["Diameter","1,062 km"],["From Saturn","295,000 km"],["Orbit","1.9 days"],["Temperature","≈ −187 °C"]],m:"Almost pure water ice.",a:"None.",t:["The canyon Ithaca Chasma runs about three-quarters of the way around it."]},
+ {n:"Dione",p:"Saturn",r:.25,d:12,per:2.74,k:"ice",tag:"A moon striped with ice cliffs",s:[["Diameter","1,123 km"],["From Saturn","377,700 km"],["Orbit","2.7 days"],["Temperature","≈ −186 °C"]],m:"Water ice around a rocky core; it may have a buried ocean.",a:"Extremely thin oxygen.",t:["Bright ice cliffs hundreds of km long cross its surface."]},
+ {n:"Ariel",p:"Uranus",r:.27,d:6,per:2.52,k:"ice",tag:"The brightest moon of Uranus",s:[["Diameter","1,158 km"],["From Uranus","190,900 km"],["Orbit","2.5 days"]],m:"Ice and rock.",a:"None.",t:["It has the youngest-looking surface of Uranus' large moons."]},
+ {n:"Umbriel",p:"Uranus",r:.27,d:6.6,per:4.14,k:"call",tag:"The darkest large moon of Uranus",s:[["Diameter","1,169 km"],["From Uranus","266,000 km"],["Orbit","4.1 days"]],m:"Ice and rock under a very dark surface.",a:"None.",t:["A bright ring on its dark face marks the crater Wunda."]},
+ {n:"Proteus",p:"Neptune",r:.2,d:3.6,per:1.12,k:"rock",lumpy:1,tag:"Neptune's lumpy second-largest moon",s:[["Diameter","≈ 416 km"],["From Neptune","117,700 km"],["Orbit","1.1 days"]],m:"Dark rock and ice.",a:"None.",t:["About as big as a body can get before its gravity pulls it round.","Discovered by Voyager 2 in 1989."]},
+ {n:"Nereid",p:"Neptune",r:.16,d:9,per:360,k:"ice",tag:"The moon with the most stretched orbit",s:[["Diameter","≈ 340 km"],["From Neptune","avg 5.5 million km"],["Orbit","360 days"]],m:"Ice and rock.",a:"None.",t:["Its orbit is the most elongated of any known moon.","Found in 1949, it was Neptune's second known moon."]},
+ {n:"Nix",p:"Pluto",r:.1,d:2.4,per:24.9,k:"ice",lumpy:1,tag:"Pluto's tumbling little moon",s:[["Size","≈ 50 × 35 × 33 km"],["From Pluto","49,300 km"],["Orbit","24.9 days"]],m:"Mostly water ice.",a:"None.",t:["It tumbles chaotically instead of spinning steadily."]},
+ {n:"Hydra",p:"Pluto",r:.1,d:2.9,per:38.2,k:"ice",lumpy:1,tag:"Pluto's outermost known moon",s:[["Size","≈ 51 × 37 km"],["From Pluto","65,200 km"],["Orbit","38.2 days"]],m:"Mostly water ice.",a:"None.",t:["Named after the many-headed serpent of Greek myth."]},
+ {n:"Dysnomia",p:"Eris",r:.17,d:1.8,per:15.8,k:"rock",tag:"The dark moon of Eris",s:[["Diameter","≈ 615 km"],["From Eris","37,300 km"],["Orbit","15.8 days"]],m:"Probably rock and ice, with a very dark surface.",a:"None.",t:["Named after the daughter of Eris, the spirit of lawlessness.","Its orbit let astronomers weigh Eris."]}
+];
+
+const cv = $('c');
+let R;
+try { R = new THREE.WebGLRenderer({canvas:cv, antialias:true}); } catch(e) { $('err').style.display='grid'; throw e; }
+R.setPixelRatio(Math.min(2, devicePixelRatio));
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(50, 1, .1, 5000);
+cam.position.set(0, 140, 300);
+const ctl = new THREE.OrbitControls(cam, cv);
+ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.maxDistance = 700; ctl.minDistance = 3;
+let panelOn=false;
+function size(){ const w=innerWidth,h=innerHeight; R.setSize(w,h,false); cam.aspect=w/h; if(panelOn&&w>700) cam.setViewOffset(w,h,Math.min(400,w*.3)/2+10,0,w,h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+function showPanel(on){ panelOn=on; $('panel').classList.toggle('on',on); orbits.forEach(o=>o.material.opacity=on?.04:.12); size(); }
+addEventListener('resize', size); size();
+
+// ---- procedural textures (3D noise sampled on the sphere: no seams)
+const H = (x,y,z) => { let h = Math.imul(x,374761393) + Math.imul(y,668265263) + Math.imul(z,1274126177); h = Math.imul(h ^ (h>>>13), 1274126177); return ((h ^ (h>>>16))>>>0)/4294967295; };
+const sm = t => t*t*(3-2*t), L = (a,b,t) => a+(b-a)*t;
+function noise(x,y,z){ const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=sm(x-X),v=sm(y-Y),w=sm(z-Z);
+  return L(L(L(H(X,Y,Z),H(X+1,Y,Z),u),L(H(X,Y+1,Z),H(X+1,Y+1,Z),u),v),L(L(H(X,Y,Z+1),H(X+1,Y,Z+1),u),L(H(X,Y+1,Z+1),H(X+1,Y+1,Z+1),u),v),w); }
+function fbm(x,y,z,o=5){ let s=0,a=.5,f=1; for(let i=0;i<o;i++){ s+=a*noise(x*f+i*17.3,y*f,z*f); a*=.5; f*=2; } return s/(1-Math.pow(.5,o)); }
+const hex = h => [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const mix = (a,b,t) => { t=Math.max(0,Math.min(1,t)); return [L(a[0],b[0],t),L(a[1],b[1],t),L(a[2],b[2],t)]; };
+function tex(fn, W=512, Hh=256, alpha=false){
+  const c=document.createElement('canvas'); c.width=W; c.height=Hh; const g=c.getContext('2d'), im=g.createImageData(W,Hh), d=im.data;
+  for(let j=0;j<Hh;j++){ const lat=Math.PI*(.5-j/Hh), y=Math.sin(lat), cl=Math.cos(lat);
+    for(let i=0;i<W;i++){ const lon=2*Math.PI*i/W, x=cl*Math.cos(lon), z=cl*Math.sin(lon), k=(j*W+i)*4, r=fn(x,y,z,lon);
+      d[k]=r[0]; d[k+1]=r[1]; d[k+2]=r[2]; d[k+3]=alpha?r[3]:255; } }
+  g.putImageData(im,0,0); const t=new THREE.CanvasTexture(c); return t;
+}
+const craters=[...Array(70)].map(()=>{ const u=Math.random()*2-1,t=Math.random()*6.283,s=Math.sqrt(1-u*u); return [s*Math.cos(t),u,s*Math.sin(t),.03+Math.random()**2*.16]; });
+const band = (y,x,z,k,tw,sc) => Math.sin(y*k + (fbm(x*sc,y*sc*4,z*sc,4)-.5)*tw);
+const T = {
+ Sun:(x,y,z)=>{ const n=fbm(x*6,y*6,z*6); return mix(hex('#ff7a12'),hex('#fff2a8'),n*1.4-.2); },
+ Mercury:(x,y,z)=>{ let c=mix(hex('#5f5a55'),hex('#b8b2aa'),fbm(x*5,y*5,z*5)); for(const k of craters){ const dd=Math.hypot(x-k[0],y-k[1],z-k[2]); if(dd<k[3]) c=mix(c,[70,66,62],.45*(1-dd/k[3])); else if(dd<k[3]*1.2) c=mix(c,[205,200,192],.35); } return c; },
+ Venus:(x,y,z)=>{ const w=fbm(x*2,y*2,z*2); return mix(hex('#b98c4e'),hex('#f2e2b8'),fbm(x*2+w*3,y*6,z*2+w*3)); },
+ Earth:(x,y,z)=>{ const h=fbm(x*1.8+3,y*1.8,z*1.8,6), dn=fbm(x*8,y*8,z*8);
+   if(Math.abs(y)>.955 - dn*.04) return [236,242,248];
+   if(h<.57) return mix(hex('#0a2560'),hex('#1d5aa0'),(h-.3)*3.5);
+   return Math.abs(y)<.35 && dn>.52 ? mix(hex('#c2a46a'),hex('#9c7b48'),dn) : mix(hex('#2c5a26'),hex('#7d7a45'),dn*1.4-.35); },
+ Mars:(x,y,z)=>{ if(Math.abs(y)>.93) return [240,236,230]; let c=mix(hex('#a6401a'),hex('#e38a52'),fbm(x*4,y*4,z*4)); const dk=fbm(x*1.6+5,y*1.6,z*1.6); if(dk>.56) c=mix(c,hex('#5e2a16'),(dk-.56)*4); return c; },
+ Jupiter:(x,y,z,lon)=>{ const b=band(y,x,z,14,3,3); const q=b*.5+.5; let c=q<.5?mix(hex('#9a6644'),hex('#cfa47a'),q*2):mix(hex('#cfa47a'),hex('#efe4cf'),(q-.5)*2);
+   const dy=(y+.36)/.07, dl=((lon-2.1+Math.PI*3)%(Math.PI*2)-Math.PI)/.2, e=dy*dy+dl*dl; if(e<1) c=mix(c,hex('#b4533a'),1-e*.6); return c; },
+ Saturn:(x,y,z)=>{ const b=band(y,x,z,18,1.2,2); return mix(hex('#c9ab70'),hex('#f1e3bb'),b*.5+.5); },
+ Uranus:(x,y,z)=>{ const b=band(y,x,z,8,.6,2); return mix(hex('#8fcfd8'),hex('#b8e6ea'),b*.25+.5+ (y>.7?.25:0)); },
+ Ceres:(x,y,z)=>{ let c=mix(hex('#4f4c48'),hex('#9b968f'),fbm(x*5,y*5,z*5)); const n=noise(x*12,y*12,z*12); if(n>.75) c=mix(c,[40,38,36],.4); if(Math.hypot(x-.62,y-.33,z-.71)<.06) c=[245,245,240]; return c; },
+ Haumea:(x,y,z)=>{ let c=mix(hex('#c9c4be'),hex('#f6f4f0'),fbm(x*4,y*4,z*4)); if(Math.hypot(x-.9,y,z-.4)<.35) c=mix(c,hex('#8a3a2a'),.55); return c; },
+ Makemake:(x,y,z)=>mix(hex('#7e4430'),hex('#d9a07c'),fbm(x*4,y*4,z*4)),
+ Eris:(x,y,z)=>mix(hex('#cfcdc8'),hex('#fbfaf7'),fbm(x*5,y*5,z*5)),
+ Pluto:(x,y,z,lon)=>{ let c=mix(hex('#8a5a3c'),hex('#d9bf9c'),fbm(x*4,y*4,z*4)); const dl=((lon-1.5+Math.PI*3)%(Math.PI*2)-Math.PI); const h=(dl/.55)**2+((y-.12)/.4)**2; if(h<1) c=mix(c,[246,238,226],.85*(1-h*h)); if(y<-.2 && fbm(x*2,y*2,z*2)>.5) c=mix(c,hex('#5a2f22'),.5); return c; },
+ Neptune:(x,y,z,lon)=>{ const b=band(y,x,z,10,2,3); let c=mix(hex('#2442b0'),hex('#4f7ae6'),b*.5+.5); const s=fbm(x*3,y*12,z*3); if(s>.68) c=mix(c,[235,240,255],(s-.68)*4);
+   const dy=(y+.38)/.08, dl=((lon-1+Math.PI*3)%(Math.PI*2)-Math.PI)/.22; if(dy*dy+dl*dl<1) c=mix(c,hex('#14246a'),.75); return c; }
+};
+
+// ---- scene
+const stars = new THREE.BufferGeometry(), sp=[];
+for(let i=0;i<4000;i++){ const u=Math.random()*2-1,t=Math.random()*6.283,s=Math.sqrt(1-u*u),r=1500+Math.random()*900; sp.push(r*s*Math.cos(t),r*u,r*s*Math.sin(t)); }
+stars.setAttribute('position', new THREE.Float32BufferAttribute(sp,3));
+scene.add(new THREE.Points(stars, new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false})));
+scene.add(new THREE.AmbientLight(0xffffff,.12));
+const solarG=new THREE.Group(); scene.add(solarG);
+solarG.add(new THREE.PointLight(0xfff4e0,1.25,0,0));
+
+const glowC=document.createElement('canvas'); glowC.width=glowC.height=128; { const g=glowC.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64); gr.addColorStop(0,'rgba(255,200,90,.9)'); gr.addColorStop(.35,'rgba(255,150,40,.35)'); gr.addColorStop(1,'rgba(255,120,20,0)'); g.fillStyle=gr; g.fillRect(0,0,128,128); }
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(glowC),blending:THREE.AdditiveBlending,depthWrite:false})); glow.scale.set(46,46,1); solarG.add(glow);
+
+const MT = {
+ moon:[ '#5c5a58','#c9c6c0',.35], rock:['#4a4642','#9a948d',.3], ice:['#a9adb2','#f4f6f8',.25], gany:['#5d554c','#b4aa9c',.3], call:['#3a342e','#8c8274',.5],
+ amal:['#6e2c18','#c0603a',.2], io:['#c9a23a','#f2e48a',0], europa:['#b8a58a','#f0ebe2',0], titan:['#c47e2a','#e8b45a',0], iap:['#2a2420','#f0ece4',.3], triton:['#b89a92','#efe1d6',.1], charon:['#6e6964','#b9b4ad',.2] };
+function moonTex(k){ const [a,b,cr]=MT[k]; return tex((x,y,z,lon)=>{ let c=mix(hex(a),hex(b),fbm(x*5+k.length,y*5,z*5));
+  if(k==='io'){ const sp=fbm(x*7,y*7,z*7); if(sp>.62) c=mix(c,hex('#7a3a12'),(sp-.62)*5); else if(sp<.32) c=mix(c,[250,250,235],.5); }
+  if(k==='europa'){ const l=Math.abs(Math.sin((fbm(x*3,y*3,z*3)*14))); if(l<.12) c=mix(c,hex('#8a5a3a'),.7*(1-l/.12)); }
+  if(k==='titan') c=mix(c,hex('#d9973c'),.5);
+  if(k==='iap') c=x>.1?mix(hex('#2a2420'),hex('#4a3a2e'),fbm(x*4,y*4,z*4)):mix(hex('#d8d4cc'),hex('#f4f2ee'),fbm(x*4,y*4,z*4));
+  if(k==='charon' && y>.75) c=mix(c,hex('#7a3a2a'),.6);
+  if(cr){ const n=noise(x*14,y*14,z*14), n2=noise(x*30+3,y*30,z*30); if(n>.78) c=mix(c,[0,0,0],cr*.6); if(n2>.85) c=mix(c,[255,255,255],cr*.4); }
+  return c; },256,128); }
+const pick=[], orbits=[];
+P.forEach((p,i)=>{
+  const geo=new THREE.SphereGeometry(p.r,64,48);
+  const mat=i===0?new THREE.MeshBasicMaterial({map:tex(T.Sun)}):new THREE.MeshStandardMaterial({map:tex(T[p.n]),roughness:.9,metalness:0});
+  const mesh=new THREE.Mesh(geo,mat); mesh.userData.i=i;
+  const pivot=new THREE.Object3D(); if(p.inc) pivot.rotation.x=p.inc; pivot.rotation.y=Math.random()*6.28; solarG.add(pivot);
+  const holder=new THREE.Object3D(); holder.position.x=p.d; pivot.add(holder); holder.add(mesh);
+  p.pivot=pivot; p.holder=holder; p.mesh=mesh; pick.push(mesh);
+  if(p.n==='Earth'){ const cl=new THREE.Mesh(new THREE.SphereGeometry(p.r*1.015,64,48),new THREE.MeshStandardMaterial({map:tex((x,y,z)=>{const n=fbm(x*3,y*5,z*3);return [255,255,255,Math.max(0,(n-.5)*3)*255];},512,256,true),transparent:true,depthWrite:false})); mesh.add(cl); p.clouds=cl; }
+  if(p.n==='Uranus') holder.rotation.z=1.71;
+  if(p.n==='Saturn') holder.rotation.z=.47;
+  if(p.n==='Earth') holder.rotation.z=.41;
+  if(p.n==='Haumea') mesh.scale.set(1.25,.64,1);
+  if(p.n==='Saturn'||p.n==='Uranus'||p.n==='Haumea'){
+    const inner=p.r*(p.n==='Saturn'?1.25:p.n==='Haumea'?2.6:1.6), outer=p.r*(p.n==='Saturn'?2.3:p.n==='Haumea'?2.8:1.9);
+    const rg=new THREE.RingGeometry(inner,outer,128,1), pos=rg.attributes.position, uv=rg.attributes.uv, v=new THREE.Vector3();
+    for(let k=0;k<pos.count;k++){ v.fromBufferAttribute(pos,k); uv.setXY(k,(v.length()-inner)/(outer-inner),.5); }
+    const c=document.createElement('canvas'); c.width=512; c.height=4; const g=c.getContext('2d');
+    for(let x=0;x<512;x++){ const t=x/512; let a; if(p.n==='Saturn'){ a=.55+.35*Math.sin(t*80)*Math.sin(t*13); if(t>.56&&t<.62)a=.05; if(t<.08)a*=.4; } else a=(Math.abs(t-.85)<.04||Math.abs(t-.4)<.02)?.5:.04;
+      const col=p.n==='Saturn'?mix(hex('#8c7a5a'),hex('#e8d9b5'),t*1.3):[200,220,225]; g.fillStyle=`rgba(${col.map(Math.round).join(',')},${Math.max(0,Math.min(1,a))})`; g.fillRect(x,0,1,4); }
+    const ring=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide,transparent:true,depthWrite:false,roughness:1}));
+    ring.rotation.x=-Math.PI/2; holder.add(ring);
+  }
+  if(p.d){ const o=new THREE.Mesh(new THREE.RingGeometry(p.d-.06,p.d+.06,256),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.12,side:THREE.DoubleSide})); o.rotation.x=-Math.PI/2+(p.inc||0); solarG.add(o); orbits.push(o); }
+});
+function belt(n,r0,r1,h,col,sz){ const a=[]; for(let i=0;i<n;i++){ const t=Math.random()*6.283, r=r0+(r1-r0)*Math.pow(Math.random(),.8); a.push(r*Math.cos(t),(Math.random()-.5)*h*(1+Math.random()),r*Math.sin(t)); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({color:col,size:sz,sizeAttenuation:true,transparent:true,opacity:.85,depthWrite:false})); solarG.add(pts); return pts; }
+const belts=[belt(3000,49.5,58.5,1.4,0x9a948c,.22), belt(5000,150,210,7,0x8fa0b8,.35)];
+const SB=[...P]; let B=SB;
+MOONS.forEach(mo=>{
+  const par=P.find(p=>p.n===mo.p); mo.parent=par;
+  const piv=new THREE.Object3D(); piv.rotation.y=Math.random()*6.28; if(mo.inc) piv.rotation.x=mo.inc; par.holder.add(piv);
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(mo.r,32,24),new THREE.MeshStandardMaterial({map:moonTex(mo.k),roughness:1}));
+  if(mo.lumpy) mesh.scale.set(1.3,.85,1); mesh.position.x=mo.d; piv.add(mesh);
+  mo.pivot=piv; mo.mesh=mesh; mo.sp=1/Math.sqrt(Math.abs(mo.per))*Math.sign(mo.per)*.7; mo.rot=.1; mo.c=MT[mo.k][1];
+  const o=new THREE.Mesh(new THREE.RingGeometry(mo.d-.015,mo.d+.015,128),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.1,side:THREE.DoubleSide})); o.rotation.x=-Math.PI/2; piv.add(o); orbits.push(o);
+  mesh.userData.i=SB.length; SB.push(mo); pick.push(mesh);
+});
+
+// ---- UI
+const LIFE={
+ "Sun":["0%","Far too hot; nothing survives there."],
+ "Mercury":["≈ 0%","No air or liquid water; huge temperature swings."],
+ "Venus":["≈ 0%","464 °C on the ground. At most microbes high in the clouds."],
+ "Earth":["100%","Proven — you are one."],
+ "Mars":["< 0.001%","Too dry and thin-aired for animals now. Microbes in its wetter past: maybe 10–30%."],
+ "Jupiter":["≈ 0%","No solid surface and violent storms."],"Saturn":["≈ 0%","No solid surface and violent storms."],
+ "Uranus":["≈ 0%","No solid surface; extremely cold."],"Neptune":["≈ 0%","No solid surface; extremely cold and windy."],
+ "Pluto":["< 0.001%","May hide a deep ocean, but with very little energy."],
+ "Europa":["≈ 0.1%","A huge salty ocean, but dark and low on energy under the ice. Microbes: maybe 5–20%."],
+ "Enceladus":["≈ 0.01%","Salty ocean with geysers, but small and young. Microbes: maybe 5–20%."],
+ "Titan":["≈ 0.01%","Lakes of methane and a buried water ocean, but −179 °C."],
+ "Ganymede":["≈ 0.01%","A buried ocean trapped between layers of ice."],
+ "Callisto":["< 0.001%","Possible deep ocean, very little energy."],"Triton":["< 0.001%","Possible deep ocean, very little energy."],
+ "Proxima b":["≈ 0.1%","Right temperature, but strong flares and probably one side always facing its star."],
+ "TRAPPIST-1":["≈ 0.3%","For planets e, f and g together: rocky and temperate, but the flaring star may have stripped their air."],
+ "Kepler-186f":["≈ 0.5%","Earth-size, in the habitable zone, around an old and calm star — but we know almost nothing else."],
+ "51 Pegasi b":["≈ 0%","A gas giant at around 1,000 °C."],
+ "Barnard's Star":["≈ 0%","Its four planets all orbit too close and too hot."],
+ "Alpha Centauri":["≈ 0%","The possible planet is a gas giant; no rocky planets known yet."],
+ "Kepler-442b":["≈ 0.5%","Rocky-sized, temperate, around a calm, long-lived orange star."],
+ "Kepler-452b":["≈ 0.2%","Sun-like star and an Earth-like year, but it may be a gas-rich world — or not a planet at all."],
+ "Kepler-62f":["≈ 0.3%","Calm orange star; needs a thick atmosphere to stay above freezing."],
+ "Kepler-1649c":["≈ 0.1%","Earth's size and temperature, but its red dwarf may flare."],
+ "TOI-700 d":["≈ 0.2%","Earth-size and temperate around an unusually quiet red dwarf."],
+ "LHS 1140 b":["≈ 0.1%","Probably water-rich with hints of air, but likely one side always faces its star."],
+ "K2-18 b":["≈ 0.01%","Likely too much gas and pressure for an Earth-like surface; any ocean is unconfirmed."],
+ "Teegarden's Star b":["≈ 0.1%","Earth-mass and temperate, around a very old, quiet red dwarf."]
+};
+const lifeOf=p=>LIFE[p.n]||p.life||(p.kind==='bh'?["0%","Nothing survives near a black hole."]:p.kind==='star'||p.kind==='bin'?["0%","A star: far too hot."]:["≈ 0%","No liquid water, or far too little energy."]);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---- deep space: stars, exoplanets, black holes
+const deepG=new THREE.Group(); deepG.visible=false; scene.add(deepG);
+const radTex=(stops)=>{ const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d'), gr=g.createRadialGradient(128,128,0,128,128,128); stops.forEach(([o,col])=>gr.addColorStop(o,col)); g.fillStyle=gr; g.fillRect(0,0,256,256); return new THREE.CanvasTexture(c); };
+const gTex=radTex([[0,'rgba(255,255,255,1)'],[.25,'rgba(255,255,255,.45)'],[1,'rgba(255,255,255,0)']]);
+const ringTex=radTex([[0,'rgba(0,0,0,0)'],[.33,'rgba(0,0,0,0)'],[.37,'rgba(255,214,160,.95)'],[.42,'rgba(255,150,60,.45)'],[.6,'rgba(255,90,20,0)'],[1,'rgba(0,0,0,0)']]);
+const addL=(c,i,d,p)=>{ const l=new THREE.PointLight(c,i,d,1); l.position.copy(p); deepG.add(l); };
+const add=(o,v)=>{ o.position.copy(v); deepG.add(o); return o; };
+function star(r,col,pos){ const m=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),new THREE.MeshBasicMaterial({map:tex((x,y,z)=>mix(hex(col),[255,255,255],fbm(x*6,y*6,z*6)*.7-.15),128,64)}));
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:gTex,color:col,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true})); sp.scale.set(r*6,r*6,1);
+  add(m,pos); add(sp,pos); return m; }
+function blackHole(r,hot,pos,tilt){ const core=add(new THREE.Mesh(new THREE.SphereGeometry(r,48,32),new THREE.MeshBasicMaterial({color:0x000000})),pos);
+  const inner=r*1.6, outer=r*4.6, rg=new THREE.RingGeometry(inner,outer,160,1), ps=rg.attributes.position, uv=rg.attributes.uv, v=new THREE.Vector3();
+  for(let k=0;k<ps.count;k++){ v.fromBufferAttribute(ps,k); uv.setXY(k,(v.length()-inner)/(outer-inner),.5); }
+  const c=document.createElement('canvas'); c.width=256; c.height=4; const g=c.getContext('2d');
+  for(let x=0;x<256;x++){ const t=x/256, col=t<.15?mix([255,255,240],hex('#ffc46b'),t/.15):t<.5?mix(hex('#ffc46b'),hex('#ff5a1f'),(t-.15)/.35):mix(hex('#ff5a1f'),hex('#3a0600'),(t-.5)/.5);
+    const a=Math.pow(1-t,1.3)*(.85+.15*Math.sin(t*45))*hot; g.fillStyle=`rgba(${col.map(Math.round).join(',')},${Math.max(0,Math.min(1,a))})`; g.fillRect(x,0,1,4); }
+  const disk=add(new THREE.Mesh(rg,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})),pos);
+  disk.rotation.set(-Math.PI/2+tilt,0,0);
+  const halo=add(new THREE.Sprite(new THREE.SpriteMaterial({map:ringTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:Math.min(1,.5+hot*.5)})),pos); halo.scale.set(r*3.1,r*3.1,1);
+  return {core,disk}; }
+function planetAt(r,pal,pos,banded){ const m=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),new THREE.MeshStandardMaterial({roughness:.9,map:tex((x,y,z)=>banded?mix(hex(pal[0]),hex(pal[1]),band(y,x,z,10,2,2)*.5+.5):mix(hex(pal[0]),hex(pal[1]),fbm(x*4,y*4,z*4)),256,128)}));
+  return add(m,pos); }
+const dirOf=(ra,dec)=>{ const a=ra/24*Math.PI*2, d=dec*Math.PI/180; return new THREE.Vector3(Math.cos(d)*Math.cos(a),Math.sin(d),-Math.cos(d)*Math.sin(a)); };
+const SC=15, placeOf=o=>o.ly?dirOf(o.ra,o.dec).multiplyScalar(SC*Math.log10(1+o.ly)).add(new THREE.Vector3(...(o.nudge||[0,0,0]))):new THREE.Vector3();
+const ST="Stars", EX="Exoplanets", LC="Life candidates", BH="Black holes";
+const DEEP=[
+ Object.assign({},P[0],{g:ST,kind:"star",col:"#ffd27a",r:.6,tag:"Our star — you are here",pri:5}),
+ {n:"Proxima Centauri",g:ST,kind:"star",col:"#ff6a3d",r:.25,ra:14.495,dec:-62.68,ly:4.24,nudge:[0,-1.6,0],pri:3,tag:"The closest star to the Sun",
+  s:[["Type","Red dwarf"],["Distance","4.24 light-years"],["Mass","0.12 × Sun"],["Size","0.14 × Sun's diameter"],["Surface temp","≈ 2,700 °C"]],
+  m:"Hydrogen and helium; a small, cool star that burns its fuel very slowly.",ah:"Planets",a:"Two confirmed: Proxima b in the habitable zone and the tiny Proxima d (confirmed in 2025). A third, Proxima c, is still unconfirmed.",
+  t:["Too faint to see without a telescope, despite being our nearest star.","It flares violently, briefly brightening many times over.","It loosely orbits Alpha Centauri A and B, taking over 500,000 years per lap."]},
+ {n:"Proxima b",g:EX,kind:"pl",host:"Proxima Centauri",off:[.7,.2,0],r:.1,pal:["#5a3a2c","#b08a6a"],pri:2,tag:"The nearest known exoplanet",
+  s:[["Type","Rocky planet (probably)"],["Distance","4.24 light-years"],["Mass","≥ 1.07 × Earth"],["Year","11.2 days"],["Star","Proxima Centauri"]],
+  mh:"What it is like",m:"Probably rocky and a little heavier than Earth, in the zone where liquid water could exist.",ah:"How we found it",a:"In 2016, from the tiny wobble it causes in its star's light.",
+  t:["It probably always shows the same face to its star.","Its star's flares may have stripped away any atmosphere."]},
+ {n:"Alpha Centauri",g:ST,kind:"bin",col:"#fff1c9",r:.4,col2:"#ffd59a",r2:.32,sep:1.1,ra:14.66,dec:-60.83,ly:4.37,pri:4,tag:"Two Sun-like stars, our nearest neighbours",
+  s:[["Type","Binary: A (like the Sun) + B"],["Distance","4.37 light-years"],["Mass","A 1.1 × Sun, B 0.9 × Sun"],["Orbit","A and B circle each other every ≈ 80 years"]],
+  m:"Hydrogen and helium; A is very like our Sun, B is a little smaller and cooler.",ah:"Planets",a:"None confirmed yet. In 2025 the James Webb telescope found strong evidence of a Saturn-mass gas giant around A.",
+  t:["Together they are the third-brightest star in the night sky.","Visible only from the southern hemisphere."]},
+ {n:"Barnard's Star",g:ST,kind:"star",col:"#ff7a4a",r:.22,ra:17.963,dec:4.69,ly:5.96,pri:2,tag:"The fastest-moving star in our sky",
+  s:[["Type","Red dwarf"],["Distance","5.96 light-years"],["Mass","0.16 × Sun"],["Age","≈ 10 billion years"]],
+  m:"Hydrogen and helium; an old, dim red dwarf.",ah:"Planets",a:"Four small rocky planets, confirmed in 2024–2025, all orbiting closer than Mercury is to the Sun.",
+  t:["It drifts across our sky faster than any other star — one full-Moon width about every 180 years.","More than twice as old as the Sun."]},
+ {n:"Sirius",g:ST,kind:"bin",col:"#cfe0ff",r:.6,col2:"#ffffff",r2:.1,sep:1.4,ra:6.752,dec:-16.72,ly:8.6,pri:4,tag:"The brightest star in the night sky",
+  s:[["Type","Binary: A + white dwarf B"],["Distance","8.6 light-years"],["Mass","A 2.1 × Sun, B 1.0 × Sun"],["Brightness","A ≈ 25 × Sun"]],
+  m:"Hydrogen and helium. Sirius B is the dead core of a star — about Earth's size but as massive as the Sun.",ah:"Companions",a:"Sirius B, a white dwarf, orbits A every 50 years.",
+  t:["Its dawn rising marked the Nile flood season in ancient Egypt.","A teaspoon of Sirius B would weigh tonnes on Earth."]},
+ {n:"Vega",g:ST,kind:"star",col:"#dfe8ff",r:.55,flat:.85,ra:18.616,dec:38.78,ly:25,pri:3,tag:"A fast-spinning blue-white star",
+  s:[["Type","White main-sequence star"],["Distance","25 light-years"],["Mass","2.1 × Sun"],["Day","≈ 12.5–16.5 hours (estimates differ)"],["Surface temp","≈ 9,300 °C"]],
+  m:"Hydrogen and helium, much hotter than the Sun.",ah:"Planets",a:"None confirmed; it is wrapped in a wide disc of dust.",
+  t:["It spins so fast that it bulges at the equator.","It was the North Star about 14,000 years ago and will be again in about 12,000 years."]},
+ {n:"TRAPPIST-1",g:EX,kind:"sys",col:"#ff5a3a",r:.2,ra:23.106,dec:-5.04,ly:40.7,view:4.5,pri:3,tag:"A tiny star with seven Earth-size planets",
+  s:[["Type","Ultracool red dwarf + 7 planets"],["Distance","40.7 light-years"],["Star size","About Jupiter's size"],["Planets","7, three or four in the habitable zone"],["Years","1.5 to 19 days"]],
+  mh:"What it is like",m:"Seven rocky planets packed tightly around a dim red star; some may hold water.",ah:"How we found it",a:"Spotted in 2016–2017 as the planets passed in front of the star and dimmed it.",
+  t:["All seven orbits would fit inside Mercury's orbit around the Sun.","From one planet, its neighbours can look bigger than our Moon.","The James Webb telescope is checking whether they have atmospheres."]},
+ {n:"51 Pegasi b",g:EX,kind:"pl",hostCol:"#ffe3a8",hostR:.35,off:[.9,.2,0],r:.2,pal:["#7a4a2a","#e0aa78"],banded:1,ra:22.958,dec:20.77,ly:50.6,pri:2,tag:"The first planet found around a Sun-like star",
+  s:[["Type","Hot Jupiter"],["Distance","50 light-years"],["Mass","≥ 0.47 × Jupiter"],["Year","4.2 days"],["Temperature","≈ 1,000 °C"]],
+  mh:"What it is like",m:"A gas giant orbiting so close to its star that it is scorching hot.",ah:"How we found it",a:"In 1995 by Michel Mayor and Didier Queloz, from its star's wobble — earning them the 2019 Nobel Prize in Physics.",
+  t:["It showed that planetary systems can look very different from ours.","Its official name is Dimidium."]},
+ {n:"Kepler-186f",g:EX,kind:"pl",hostCol:"#ff8a5a",hostR:.25,off:[.7,.15,0],r:.12,pal:["#24425e","#7a96a8"],ra:19.909,dec:43.95,ly:580,pri:2,tag:"The first Earth-size planet found in a habitable zone",
+  s:[["Type","Rocky planet (probably)"],["Distance","≈ 580 light-years"],["Size","≈ 1.2 × Earth"],["Year","130 days"],["Star","Red dwarf Kepler-186"]],
+  mh:"What it is like",m:"Probably rocky, getting about a third of the light Earth gets from the Sun.",ah:"How we found it",a:"In 2014 by NASA's Kepler telescope, which saw the star dim as the planet passed in front.",
+  t:["Its red sun would look dim and orange from the surface.","It is the outermost of five known planets around its star."]},
+ {n:"Polaris",g:ST,kind:"star",col:"#fff0c0",r:.9,ra:2.53,dec:89.26,ly:433,pri:4,tag:"The North Star",
+  s:[["Type","Yellow supergiant (triple system)"],["Distance","≈ 430–450 light-years"],["Mass","≈ 5 × Sun"],["Size","≈ 46 × Sun's diameter"],["Companion orbit","Polaris Ab, every 30 years"]],
+  m:"Hydrogen and helium; an ageing star that has swelled up.",ah:"Companions",a:"Two smaller stars, Polaris Ab and Polaris B.",
+  t:["It sits less than 1° from the north celestial pole, so it barely moves all night.","It pulses in brightness every 4 days."]},
+ {n:"Betelgeuse",g:ST,kind:"star",col:"#ff7030",r:2.4,ra:5.919,dec:7.41,ly:550,pri:5,tag:"A red supergiant near the end of its life",
+  s:[["Type","Red supergiant"],["Distance","≈ 550 light-years"],["Mass","≈ 16.5–19 × Sun"],["Size","≈ 750 × Sun's diameter"],["Surface temp","≈ 3,300 °C"]],
+  m:"Hydrogen and helium, puffed into a huge, cool envelope.",ah:"Fate",a:"It will explode as a supernova, probably within 100,000 years — bright enough to see in daylight.",
+  t:["Put where the Sun is, it would reach beyond the orbit of Mars.","In 2019–2020 it dimmed dramatically after puffing out a dust cloud: the \"Great Dimming\"."]},
+ {n:"Rigel",g:ST,kind:"star",col:"#bcd0ff",r:1.4,ra:5.242,dec:-8.2,ly:860,pri:4,tag:"Orion's blazing blue supergiant",
+  s:[["Type","Blue supergiant"],["Distance","≈ 860 light-years"],["Mass","≈ 21 × Sun"],["Brightness","≈ 120,000 × Sun"],["Surface temp","≈ 11,800 °C"]],
+  m:"Hydrogen and helium, burning at a furious rate.",ah:"Companions",a:"Part of a system of at least four stars.",
+  t:["Usually the brightest star in Orion.","It will likely end its life as a supernova."]},
+ {n:"Gaia BH1",g:BH,kind:"bh",r:.35,hot:.45,tilt:.5,comp:["#ffe0a0",.2,[1.8,.3,0]],ra:17.47,dec:-.58,ly:1560,pri:3,tag:"One of the nearest known black holes",
+  s:[["Type","Stellar black hole (dormant)"],["Distance","≈ 1,560 light-years"],["Mass","≈ 9.6 × Sun"],["Companion","Sun-like star, 186-day orbit"]],
+  mh:"What it is",m:"The collapsed core of a massive star. Almost nothing falls in, so in reality it gives off no light; the glow here is drawn so you can find it.",ah:"How we found it",a:"In 2022, from the wobble of its companion star measured by the Gaia space telescope.",
+  t:["Its event horizon is only about 60 km across.","It was found because a normal star seemed to circle nothing."]},
+ {n:"Cygnus X-1",g:BH,kind:"bh",r:.45,hot:1,tilt:.35,comp:["#a8c4ff",.9,[2.6,.4,0]],ra:19.972,dec:35.2,ly:7200,pri:4,tag:"The first object accepted as a black hole",
+  s:[["Type","Stellar black hole"],["Distance","≈ 7,200 light-years"],["Mass","≈ 21 × Sun"],["Companion","Blue supergiant, 5.6-day orbit"]],
+  mh:"What it is",m:"A collapsed star pulling gas off its giant companion; the gas heats up and shines in X-rays.",ah:"How we found it",a:"Spotted as a strong X-ray source in 1964 and recognised as a black hole in the early 1970s.",
+  t:["Stephen Hawking bet Kip Thorne it was not a black hole — and conceded in 1990.","It spins close to the fastest rate physics allows."]},
+ {n:"Sagittarius A*",g:BH,kind:"bh",r:1.5,hot:.55,tilt:.25,ra:17.761,dec:-29.0,ly:26700,pri:5,tag:"The black hole at the heart of our Milky Way",
+  s:[["Type","Supermassive black hole"],["Distance","≈ 27,000 light-years"],["Mass","≈ 4 million × Sun"],["Event horizon","≈ 24 million km across"]],
+  mh:"What it is",m:"A supermassive black hole that feeds only slowly, so it is fairly dim.",ah:"How we found it",a:"From stars racing around it (Nobel Prize 2020); first imaged by the Event Horizon Telescope in 2022.",
+  t:["Its event horizon would fit well inside Mercury's orbit.","The star S2 swings around it every 16 years at about 2.5% of the speed of light."]},
+ {n:"M87*",g:BH,kind:"bh",r:2.6,hot:1,tilt:.3,jet:1,ra:12.514,dec:12.39,ly:5.5e7,pri:5,tag:"The first black hole ever photographed",
+  s:[["Type","Supermassive black hole"],["Distance","≈ 55 million light-years"],["Mass","≈ 6.5 billion × Sun"],["Home","Galaxy Messier 87"]],
+  mh:"What it is",m:"A giant black hole feeding on hot gas and firing a jet of particles at nearly light speed.",ah:"How we found it",a:"Imaged by the Event Horizon Telescope, an Earth-sized network of radio dishes; released in April 2019.",
+  t:["Its event horizon is wider than the orbits of all the planets.","Its jet stretches about 5,000 light-years."]},
+ {n:"TON 618",g:BH,kind:"bh",r:3.6,hot:1.25,tilt:.45,ra:12.47,dec:31.48,ly:1.08e10,pri:5,tag:"One of the most massive black holes known",
+  s:[["Type","Ultramassive black hole (quasar)"],["Distance","≈ 10.8 billion light-years (light travel)"],["Mass","≈ 66 billion × Sun (estimate)"],["Brightness","over 100 trillion × Sun"]],
+  mh:"What it is",m:"A colossal black hole whose feeding disc blazes as a quasar, outshining whole galaxies.",ah:"How we found it",a:"First listed as a faint blue star in a 1950s Mexican sky survey (Tonantzintla); later revealed as a distant quasar.",
+  t:["The light we see left it before the Sun and Earth existed.","Its event horizon is roughly 40 times wider than Neptune's orbit."]},
+ {n:"Kepler-442b",g:LC,kind:"pl",hostCol:"#ffb070",hostR:.3,off:[.8,.2,0],r:.14,pal:["#2f5a3a","#a3b07a"],ra:19.0244,dec:39.28,ly:1200,pri:3,tag:"One of the most Earth-like planets known",
+  s:[["Type","Super-Earth (probably rocky)"],["Distance","≈ 1,200 light-years"],["Size","1.34 × Earth"],["Year","112 days"],["Star","Orange dwarf (K-type)"],["Temperature","≈ −40 °C before any greenhouse warming"]],
+  m:"Probably rock and metal like Earth, a bit bigger and heavier.",ah:"How we found it",a:"In 2015 by NASA's Kepler telescope, which saw its star dim as the planet passed in front.",
+  t:["Often ranked near the top of lists of potentially habitable planets.","Its orange star is calmer and longer-lived than the Sun."]},
+ {n:"Kepler-452b",g:LC,kind:"pl",hostCol:"#ffe7b0",hostR:.38,off:[1,.2,0],r:.16,pal:["#4a5a3a","#c0b080"],ra:19.7336,dec:44.28,ly:1800,pri:3,tag:"Earth's bigger, older cousin",
+  s:[["Type","Super-Earth"],["Distance","≈ 1,400–1,800 light-years (estimates differ)"],["Size","1.63 × Earth"],["Year","385 days"],["Star","Sun-like (G2), about 6 billion years old"]],
+  m:"Maybe rocky, maybe a small gas-rich world — its size sits right at the boundary.",ah:"How we found it",a:"Announced by NASA in 2015 from Kepler data. Some later studies question whether the signal is a real planet.",
+  t:["Its year is only 20 days longer than ours.","It has orbited in its star's habitable zone for about 6 billion years."]},
+ {n:"Kepler-62f",g:LC,kind:"pl",hostCol:"#ffb87a",hostR:.3,off:[.85,.15,0],r:.14,pal:["#2a4a6a","#cfe0ea"],ra:18.881,dec:45.35,ly:1200,pri:2,tag:"A cold super-Earth that could hold an ocean",
+  s:[["Type","Super-Earth"],["Distance","≈ 1,200 light-years"],["Size","1.41 × Earth"],["Year","267 days"],["Star","Orange dwarf (K-type)"],["Temperature","≈ −65 °C before any greenhouse warming"]],
+  m:"Probably rocky; it might be covered in ice or a global ocean.",ah:"How we found it",a:"In 2013 by NASA's Kepler telescope.",
+  t:["The outermost of five planets around its star.","With a thick carbon-dioxide atmosphere it could be warm enough for liquid water."]},
+ {n:"Kepler-1649c",g:LC,kind:"pl",hostCol:"#ff7a4a",hostR:.22,off:[.6,.15,0],r:.1,pal:["#5a4a3a","#a8b48a"],ra:19.5003,dec:41.83,ly:300,pri:2,tag:"The most Earth-like planet in Kepler's data",
+  s:[["Type","Earth-size planet"],["Distance","≈ 300 light-years"],["Size","1.06 × Earth"],["Year","19.5 days"],["Star","Red dwarf"],["Starlight","≈ 75% of what Earth gets"]],
+  m:"Probably rocky and very close to Earth in size.",ah:"How we found it",a:"Found in 2020 in old Kepler data, after software had wrongly labelled it a false signal.",
+  t:["Of all Kepler planets, the closest match to Earth in both size and temperature."]},
+ {n:"TOI-700 d",g:LC,kind:"pl",hostCol:"#ff8a5a",hostR:.25,off:[.7,.15,0],r:.11,pal:["#3a4a5a","#8aa08a"],ra:6.473,dec:-65.58,ly:101,pri:2,tag:"An Earth-size world around a quiet red dwarf",
+  s:[["Type","Earth-size planet"],["Distance","≈ 100 light-years"],["Size","≈ 1.2 × Earth"],["Year","37 days"],["Star","Quiet red dwarf"],["Starlight","86% of what Earth gets"]],
+  m:"Probably rocky.",ah:"How we found it",a:"In 2020 by NASA's TESS satellite, confirmed with the Spitzer telescope.",
+  t:["TESS's first Earth-size planet found in a habitable zone.","Its star showed no flares during TESS's observations — rare for a red dwarf."]},
+ {n:"LHS 1140 b",g:LC,kind:"pl",hostCol:"#ff6a3d",hostR:.22,off:[.65,.15,0],r:.13,pal:["#cfe4f0","#5a8ab0"],ra:.75,dec:-15.27,ly:48,pri:3,tag:"A nearby world that may be covered in water",
+  s:[["Type","Likely water or ice world"],["Distance","≈ 48 light-years"],["Size","≈ 1.7 × Earth"],["Year","24.7 days"],["Star","Red dwarf"]],
+  m:"Rock with roughly 10–20% water — enough to cover it in ocean or ice.",ah:"How we found it",a:"Found in 2017. Webb studied it in 2023–2024 and found hints of nitrogen-rich air like Earth's, not yet confirmed.",
+  t:["It might be an \"eyeball\" world: frozen except for one liquid ocean facing its star.","Rated one of the most promising places to search for life."]},
+ {n:"K2-18 b",g:LC,kind:"pl",hostCol:"#ff7a4a",hostR:.25,off:[.8,.2,0],r:.17,pal:["#2a4a8a","#8ab4d8"],banded:1,ra:11.504,dec:7.588,ly:124,pri:3,tag:"The possible ocean world Webb is studying",
+  s:[["Type","Sub-Neptune"],["Distance","≈ 124 light-years"],["Size","2.6 × Earth"],["Mass","8.6 × Earth"],["Year","33 days"]],
+  m:"Probably a thick hydrogen-rich atmosphere, possibly over a water ocean (a \"Hycean\" world) — this is debated.",ah:"How we found it",a:"Found in 2015 by NASA's K2 mission. Webb detected methane and carbon dioxide in its air in 2023.",
+  t:["A claimed hint of dimethyl sulfide, a gas made by life on Earth, is weak and disputed."]},
+ {n:"Teegarden's Star b",g:LC,kind:"pl",hostCol:"#ff5a3a",hostR:.18,off:[.5,.12,0],r:.1,pal:["#5a3a2c","#b0906a"],ra:2.884,dec:16.88,ly:12.5,nudge:[0,1.2,0],pri:2,tag:"A temperate planet just 12.5 light-years away",
+  s:[["Type","Rocky planet (probably)"],["Distance","12.5 light-years"],["Mass","≥ 1.05 × Earth"],["Year","4.9 days"],["Star","Tiny red dwarf, at least 8 billion years old"],["Temperature","≈ 28 °C (estimate)"]],
+  m:"Probably rocky; its size is unknown because it does not pass in front of its star.",ah:"How we found it",a:"In 2019 by the CARMENES instrument in Spain, from its star's wobble.",
+  t:["One of the closest potentially habitable planets known.","Its faint star was only discovered in 2003."]}
+];
+const GO={[ST]:0,[EX]:1,[LC]:2,[BH]:3}; DEEP.sort((a,b)=>GO[a.g]-GO[b.g]);
+const DPICK=[], trap=[], disks=[];
+DEEP.forEach((o,i)=>{
+  let pos = o.host ? DEEP.find(h=>h.n===o.host).pos.clone().add(new THREE.Vector3(...o.off)) : placeOf(o);
+  if(o.kind==='pl' && !o.host){ star(o.hostR,o.hostCol,pos); addL(0xffffff,1.6,5,pos); pos=pos.clone().add(new THREE.Vector3(...o.off)); }
+  if(o.host){ const h=DEEP.find(h=>h.n===o.host); addL(0xffffff,1.6,4,h.pos); }
+  o.pos=pos;
+  if(o.kind==='star'||o.kind==='bin'||o.kind==='sys'){ o.mesh=star(o.r,o.col,pos); if(o.flat) o.mesh.scale.y=o.flat; if(o.n==='Sun') o.c='#ffb63b'; }
+  if(o.kind==='bin') star(o.r2,o.col2,pos.clone().add(new THREE.Vector3(o.sep,.2,.3)));
+  if(o.kind==='sys'){ addL(0xffb0a0,1.4,4,pos);
+    const cols=[["#5a3a30","#b07a60"],["#6a4a3a","#c0a080"],["#3a4a5a","#9aa8b0"],["#2a4a6a","#7a9ab0"],["#4a5a6a","#c0d0d8"],["#5a6a7a","#d8e0e8"],["#6a6a70","#e0e0e8"]];
+    for(let k=0;k<7;k++){ const piv=new THREE.Object3D(); piv.position.copy(pos); piv.rotation.y=Math.random()*6.28; deepG.add(piv); const pm=planetAt(.055+.012*(k%3),cols[k],new THREE.Vector3(.42+k*.13,0,0)); deepG.remove(pm); piv.add(pm); trap.push([piv,1.6/Math.pow(1.5*Math.pow(1.45,k),.5)]); } }
+  if(o.kind==='pl') o.mesh=planetAt(o.r,o.pal,pos,o.banded);
+  if(o.kind==='bh'){ const b=blackHole(o.r,o.hot,pos,o.tilt); o.mesh=b.core; disks.push(b.disk);
+    if(o.comp) star(o.comp[1],o.comp[0],pos.clone().add(new THREE.Vector3(...o.comp[2])));
+    if(o.jet){ const j=new THREE.Mesh(new THREE.CylinderGeometry(.02,o.r*.22,o.r*14,16,1,true),new THREE.MeshBasicMaterial({color:0x7fa8ff,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+      j.position.copy(pos); j.rotation.x=o.tilt; j.translateY(o.r*7.5); deepG.add(j); } }
+  o.c=o.c||o.col||(o.kind==='bh'?'#ff8a3c':o.pal?o.pal[1]:'#fff');
+  o.mesh.userData.i=i; DPICK.push(o.mesh); o.rot=o.kind==='bh'?0:.05;
+});
+const gcol={[ST]:'#ffbf4d',[EX]:'#5fd3c4',[LC]:'#8be07a',[BH]:'#b48cff'};
+$('labels').innerHTML=DEEP.map((o,i)=>`<button class="lbl" type="button" data-i="${i}"><i style="background:${gcol[o.g]}"></i>${esc(o.n)}</button>`).join('');
+$('labels').onclick=e=>{ const b=e.target.closest('button'); if(b) select(+b.dataset.i); };
+const lblOrder=DEEP.map((o,i)=>i).sort((a,b)=>(DEEP[b].pri||0)-(DEEP[a].pri||0));
+const tv=new THREE.Vector3();
+let DEEPB=DEEP.slice(), exoPts=null;
+const LCLS={"3":["≈ 0.1%","Rocky-sized and at a temperature where water could be liquid (automatic estimate)."],"2":["≈ 0.01%","Rocky-sized, near the edge of the temperature range for liquid water (automatic estimate)."],"1":["< 0.01%","Temperate, but probably a gas-rich mini-Neptune, or its size is unknown (automatic estimate)."],"0":["≈ 0%","Too hot, too cold, or a gas giant (automatic estimate)."],"-1":["unknown","Too little data to tell."]};
+const CCOL={"3":[0.55,0.88,0.48],"2":[0.45,0.75,0.6],"1":[0.45,0.62,0.85],"0":[0.55,0.58,0.66],"-1":[0.5,0.5,0.55]};
+const fmt=(v,d=0)=>v==null?'?':Number(v).toLocaleString('en-US',{maximumFractionDigits:d});
+function buildExo(data){
+  const pos=[], col=[], items=[];
+  data.s.forEach(([name,ra,dec,ly,teff,best,pl])=>{
+    const v=dirOf(ra,dec).multiplyScalar(SC*Math.log10(1+ly)); pos.push(v.x,v.y,v.z); col.push(...CCOL[best]);
+    const html='<ul>'+pl.map(([pn,re,me,per,t,yr,c])=>`<li><b>${esc(pn)}</b><br><small>${re!=null?esc(fmt(re,2))+' × Earth size':me!=null?'≥ '+esc(fmt(me,1))+' × Earth mass':'size unknown'} · ${per!=null?esc(fmt(per,per<100?1:0))+'-day year':'year unknown'} · ${t!=null?'≈ '+esc(fmt(t-273))+' °C':'temperature unknown'}${yr?' · found '+esc(yr):''} · life ${esc(LCLS[c][0])}</small></li>`).join('')+'</ul>';
+    const yrs=pl.map(x=>x[5]).filter(Boolean);
+    items.push({n:name,g:"catalogue",kind:"cat",r:.12,view:3,c:'#9fb3d1',tag:`${pl.length} known planet${pl.length>1?'s':''} · from the ${data.src}`,
+      s:[["Distance",`≈ ${fmt(ly)} light-years`],["Star temperature",teff?`≈ ${fmt(teff-273)} °C`:'unknown'],["Planets",String(pl.length)],["Discovered",yrs.length?`${Math.min(...yrs)}${Math.max(...yrs)>Math.min(...yrs)?'–'+Math.max(...yrs):''}`:'unknown']],
+      mh:"Planets",html,a:"",t:[],life:LCLS[best],mesh:{rotation:{y:0},getWorldPosition:o=>o.copy(v)}});
+  });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  exoPts=new THREE.Points(g,new THREE.PointsMaterial({size:5,map:gTex,vertexColors:true,sizeAttenuation:false,transparent:true,opacity:.95,alphaTest:.05,depthWrite:false})); deepG.add(exoPts);
+  exoPts.userData.base=DEEP.length; DEEPB=DEEP.concat(items); if(mode==='deep') B=DEEPB;
+  $('ql').innerHTML=DEEPB.map(o=>`<option value="${esc(o.n)}"></option>`).join('');
+}
+fetch('exoplanets.json').then(r=>r.json()).then(buildExo).catch(()=>{ $('cat').disabled=true; $('cat').textContent='Catalogue unavailable'; });
+$('cat').onclick=()=>{ if(!exoPts) return; exoPts.visible=!exoPts.visible; $('cat').setAttribute('aria-pressed',exoPts.visible); };
+$('q').onchange=()=>{ const v=$('q').value.trim().toLowerCase(); const i=DEEPB.findIndex(o=>o.n.toLowerCase()===v); if(i>=0){ select(i); $('q').value=''; $('q').blur(); } };
+function pickExo(){ if(!exoPts||!exoPts.visible||mode!=='deep') return -1; ray.params.Points.threshold=Math.max(.2,cam.position.distanceTo(ctl.target)*.008);
+  const h=ray.intersectObject(exoPts); if(!h.length) return -1; h.sort((a,b)=>a.distanceToRay-b.distanceToRay); return exoPts.userData.base+h[0].index; }
+function placeLabels(){ const W=innerWidth,H=innerHeight, placed=[], els=$('labels').children;
+  for(const i of lblOrder){ const el=els[i]; DEEP[i].mesh.getWorldPosition(tv); tv.project(cam);
+    if(i===focus||tv.z>1||Math.abs(tv.x)>1.1||Math.abs(tv.y)>1.1){ el.style.visibility='hidden'; continue; }
+    const x=(tv.x+1)/2*W+10, y=(1-tv.y)/2*H-10, w=el.offsetWidth||90, h=22;
+    if(y>H-(innerWidth<700?150:130)||y<100||(panelOn&&(W>700?x+w>W-Math.min(400,W*.92)-30:y>H*.45))||i!==focus && placed.some(r=>x<r[0]+r[2]&&x+w>r[0]&&y<r[1]+h&&y+h>r[1])){ el.style.visibility='hidden'; continue; }
+    placed.push([x,y,w]); el.style.visibility='visible'; el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } }
+let mode='solar', TOP=P, curPick=pick;
+const HOME={solar:new THREE.Vector3(0,140,300), deep:new THREE.Vector3(35,45,140)};
+const NOTE={solar:"Sizes and distances are compressed so everything fits on screen. Surfaces are drawn by the app to match each world's look.",
+  deep:"Distances use a log scale so everything fits, and directions match the real sky. Sizes and glows are exaggerated so you can see them. The small dots are all known exoplanet systems from the Open Exoplanet Catalogue (data up to 2023); green dots have at least one rocky planet at a temperature where water could be liquid."};
+function renderBar(){ let g=''; $('bar').innerHTML=TOP.map((p,i)=>{ let pre=''; if(mode==='deep'&&p.g!==g){ g=p.g; pre=`<span class="glab">${esc(g)}</span>`; }
+  return pre+`<button type="button" data-i="${i}" aria-pressed="false"><i style="background:${mode==='deep'?gcol[p.g]:p.c}"></i>${esc(p.n)}</button>`; }).join(''); }
+renderBar();
+let focus=-1, fly=null, playing=true, speed=1;
+const wp = i => B[i].mesh.getWorldPosition(new THREE.Vector3());
+function setMode(md){ if(md===mode) return; mode=md; solarG.visible=md==='solar'; deepG.visible=md==='deep';
+  B=md==='solar'?SB:DEEPB; TOP=md==='solar'?P:DEEP; curPick=md==='solar'?pick:DPICK; renderBar(); $('bar').scrollLeft=0;
+  $('labels').style.display=md==='deep'?'':'none'; $('mSol').setAttribute('aria-pressed',md==='solar'); $('mDeep').setAttribute('aria-pressed',md==='deep'); $('q').hidden=$('cat').hidden=md!=='deep';
+  $('sub').textContent=md==='solar'?'· our solar system in 3D':'· stars, exoplanets & black holes';
+  focus=-1; fly=null; lastPos=null; showPanel(false); $('mbar').innerHTML=''; cam.position.copy(HOME[md]); ctl.target.set(0,0,0); ctl.minDistance=1; ctl.maxDistance=md==='deep'?900:700; }
+function select(i){
+  focus=i; const p=B[i], host=p.parent||p, hi=TOP.indexOf(host);
+  for(const b of $('bar').children) b.setAttribute('aria-pressed', +b.dataset.i===hi);
+  $('bar').querySelector(`[data-i="${hi}"]`)?.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'});
+  const ms=MOONS.filter(m=>m.parent===host);
+  $('mbar').innerHTML=ms.length?`<button type="button" data-i="${hi}" aria-pressed="${i===hi}">${esc(host.n)}</button>`+ms.map(m=>`<button type="button" data-i="${B.indexOf(m)}" aria-pressed="${B.indexOf(m)===i}"><i style="background:${m.c}"></i>${esc(m.n)}</button>`).join(''):'';
+  $('pName').textContent=p.n; $('pTag').textContent=p.tag;
+  $('pStats').innerHTML=p.s.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  if(p.html) $('pMat').innerHTML=p.html; else $('pMat').textContent=p.m; $('pTrivH').hidden=!p.t.length; $('pAtm').textContent=p.a||''; $('pMatH').textContent=p.mh||'Made of'; $('pAtmH').textContent=p.ah||'Atmosphere'; $('pAtmH').hidden=$('pAtm').hidden=!p.a; $('pNote').textContent=NOTE[mode]; const lf=lifeOf(p); $('pLifeV').textContent=lf[0]; $('pLifeT').textContent=lf[1]; $('pTag').textContent=p.tag+(p.parent?' · moon of '+p.parent.n:'');
+  $('pTriv').innerHTML=p.t.map(t=>`<li>${esc(t)}</li>`).join('');
+  showPanel(true);
+  const to=wp(i); let dist=p.r*(i===0?3.2:p.parent?6:4.2);
+  let off; if(mode==='deep'){ off=cam.position.clone().sub(to); if(off.length()<.01) off.set(0,0,1); off.normalize().add(new THREE.Vector3(0,.3,0)); dist=p.view||p.r*(p.kind==='bh'?7:p.kind==='pl'?6:5); }
+  else if(i===0) off=new THREE.Vector3(0,.35,1); else { const s=to.clone().negate().normalize(); off=s.clone().multiplyScalar(.75).add(new THREE.Vector3(-s.z,0,s.x).multiplyScalar(.6)).add(new THREE.Vector3(0,.3,0)); }
+  fly={t0:performance.now(),dur:1400,camFrom:cam.position.clone(),tgtFrom:ctl.target.clone(),off:off.normalize().multiplyScalar(dist)};
+  ctl.minDistance=p.r*1.4;
+}
+function overview(){ focus=-1; showPanel(false); $('mbar').innerHTML=''; for(const b of $('bar').children) b.setAttribute('aria-pressed','false');
+  ctl.minDistance=3; fly={t0:performance.now(),dur:1400,camFrom:cam.position.clone(),tgtFrom:ctl.target.clone(),abs:HOME[mode].clone()}; }
+$('bar').onclick=$('mbar').onclick=e=>{ const b=e.target.closest('button'); if(b) select(+b.dataset.i); };
+$('close').onclick=()=>showPanel(false);
+$('ov').onclick=overview;
+$('mSol').onclick=()=>setMode('solar'); $('mDeep').onclick=()=>setMode('deep');
+$('play').onclick=()=>{ playing=!playing; $('play').setAttribute('aria-pressed',playing); };
+const zoom=f=>{ const v=cam.position.clone().sub(ctl.target).multiplyScalar(f), l=v.length(); if(l<ctl.minDistance||l>ctl.maxDistance) return; cam.position.copy(ctl.target).add(v); };
+$('spd').onclick=()=>{ speed=speed===1?5:speed===5?20:1; $('spd').textContent=speed+'×'; };
+$('zin').onclick=()=>zoom(.75); $('zout').onclick=()=>zoom(1.33);
+addEventListener('keydown',e=>{ const h=focus<0?-1:TOP.indexOf(B[focus].parent||B[focus]); if(e.key==='ArrowRight') select((h+1)%TOP.length); else if(e.key==='ArrowLeft') select((h-1+TOP.length)%TOP.length); else if(e.key==='Escape') overview(); else if(e.key==='+'||e.key==='=') zoom(.75); else if(e.key==='-') zoom(1.33); });
+
+const ray=new THREE.Raycaster(), m=new THREE.Vector2(); let down=null;
+cv.addEventListener('pointerdown',e=>{ down=[e.clientX,e.clientY]; });
+cv.addEventListener('pointerup',e=>{ if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6) return;
+  m.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1); ray.setFromCamera(m,cam);
+  const hit=ray.intersectObjects(curPick,false)[0]; if(hit) select(hit.object.userData.i); else { const k=pickExo(); if(k>=0) select(k); } });
+cv.addEventListener('pointermove',e=>{ m.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1); ray.setFromCamera(m,cam); cv.style.cursor=(ray.intersectObjects(curPick,false).length||pickExo()>=0)?'pointer':'grab'; });
+setTimeout(()=>{$('hint').style.opacity=0},6000);
+
+// ---- loop
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last=performance.now(), lastPos=null;
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  if(playing && !reduce){ P.forEach(p=>{ if(p.sp) p.pivot.rotation.y+=dt*Math.pow(p.sp,.45)*.12*speed; }); MOONS.forEach(m=>{ m.pivot.rotation.y+=dt*m.sp*.25*speed; }); }
+  if(!reduce){ belts[0].rotation.y+=dt*.01*speed; belts[1].rotation.y+=dt*.002*speed; if(mode==='deep'){ disks.forEach(d=>d.rotation.z+=dt*.25); if(playing) trap.forEach(([pv,w])=>pv.rotation.y+=dt*w*speed); } }
+  B.forEach(p=>{ p.mesh.rotation.y+=dt*(p.rot||.05)*(reduce?.2:1); if(p.clouds) p.clouds.rotation.y+=dt*.03; });
+  if(focus>=0){ const cur=wp(focus);
+    if(fly){ const t=sm(Math.min(1,(now-fly.t0)/fly.dur)); ctl.target.lerpVectors(fly.tgtFrom,cur,t); cam.position.lerpVectors(fly.camFrom,cur.clone().add(fly.off),t); if(t>=1) fly=null; }
+    else if(lastPos){ const d=cur.clone().sub(lastPos); cam.position.add(d); ctl.target.add(d); }
+    lastPos=cur;
+  } else { lastPos=null; if(fly){ const t=sm(Math.min(1,(now-fly.t0)/fly.dur)); ctl.target.lerpVectors(fly.tgtFrom,new THREE.Vector3(),t); cam.position.lerpVectors(fly.camFrom,fly.abs,t); if(t>=1) fly=null; } }
+  ctl.update(); R.render(scene,cam); if(mode==='deep') placeLabels(); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+$('load').style.opacity=0;
+
+// ---- desktop app
+function drawIcon(){ const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d');
+  g.fillStyle='#07070b'; g.beginPath(); g.roundRect(0,0,256,256,56); g.fill();
+  const gr=g.createRadialGradient(110,110,10,128,128,70); gr.addColorStop(0,'#f1e3bb'); gr.addColorStop(1,'#a8874e'); g.fillStyle=gr; g.beginPath(); g.arc(128,128,62,0,7); g.fill();
+  g.strokeStyle='rgba(232,217,181,.9)'; g.lineWidth=12; g.beginPath(); g.ellipse(128,128,110,30,-.35,0,7); g.stroke();
+  g.fillStyle=gr; g.beginPath(); g.arc(128,128,62,Math.PI*1.05,Math.PI*1.95); g.fill();
+  return c.toDataURL('image/png'); }
+try { window.claude?.use?.('desktop')?.then(async d=>{ if(!d) return;
+  if(d.window){ d.app?.dock?.setIcon(drawIcon()).catch(()=>{}); return; }
+  if(d.install && await d.install.state()==='available'){ const b=$('install'); b.hidden=false; b.onclick=()=>d.install.request().then(r=>{ if(r==='installed') b.hidden=true; }).catch(()=>{}); }
+}).catch(()=>{}); } catch(e) {}
+}
+</script>
+</body>
+</html>
